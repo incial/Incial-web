@@ -225,28 +225,6 @@ body {
   }
 }
 
-/* Home hero torus: a slow, barely-there breathing drift behind the glass's own motion. It uses
- * `transform`, so it never fights the element's centring (Tailwind's separate `translate`). */
-@keyframes hero-torus-drift {
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    transform: translateY(-0.6%) scale(1.012);
-  }
-}
-
-.hero-torus-drift {
-  animation: hero-torus-drift 14s var(--ease-in-out-soft) infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-torus-drift {
-    animation: none;
-  }
-}
-
 /* Phone hero: two rings turning in opposite directions, with marks that counter-turn to stay upright. */
 @keyframes logo-orbit-turn {
   to {

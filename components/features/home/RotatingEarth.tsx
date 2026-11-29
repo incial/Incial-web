@@ -10,12 +10,22 @@ interface RotatingEarthProps {
   width?: number;
   height?: number;
   className?: string;
+  /**
+   * The lighter globe for phones: every other dot (drawn a little larger, so it reads the same), no
+   * land outline download or grid, and 30 redraws a second instead of the screen's full rate.
+   */
+  lite?: boolean;
 }
+
+/** In the lighter globe: keep one dot in this many, and redraw at most this often (ms). */
+const LITE_DOT_STEP = 2;
+const LITE_FRAME_MS = 1000 / 30;
 
 export default function RotatingEarth({
   width = 800,
   height = 600,
   className = "",
+  lite = false,
 }: RotatingEarthProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -95,7 +105,7 @@ export default function RotatingEarth({
 
       // Draw halftone dots: one path and one fill for all of them (thousands of separate
       // fills per frame were what made the globe stutter)
-      const dotRadius = 1.2 * scaleFactor;
+      const dotRadius = (lite ? 1.5 : 1.2) * scaleFactor;
       ctx.fillStyle = colors.globeDots;
       ctx.beginPath();
       for (const dot of allDots) {
@@ -144,11 +154,14 @@ export default function RotatingEarth({
         setError("Failed to load land map data");
         return;
       }
-      dotsData.forEach(([lng, lat]) => {
+      dotsData.forEach(([lng, lat], index) => {
+        if (lite && index % LITE_DOT_STEP !== 0) return;
         allDots.push({ lng, lat, visible: true });
       });
       render();
 
+      // the outline is a large third-party download: the lighter globe goes without it
+      if (lite) return;
       const outline = await loadWorldOutline();
       if (isDisposed || !outline) return;
       landFeatures = outline;
@@ -173,6 +186,8 @@ export default function RotatingEarth({
     let lastRenderAt = 0;
     const rotate = (elapsed: number) => {
       if (!autoRotate || !isOnScreen || reducedMotion || document.hidden) return;
+      // the lighter globe skips frames that come sooner than its own rate
+      if (lite && elapsed - lastRenderAt < LITE_FRAME_MS) return;
       const sinceLast = elapsed - lastRenderAt;
       lastRenderAt = elapsed;
       rotation[0] += rotationSpeed * Math.min(sinceLast, 50) / (1000 / 60);
@@ -257,7 +272,7 @@ export default function RotatingEarth({
       canvas.removeEventListener("mousedown", handleMouseDown);
       canvas.removeEventListener("wheel", handleWheel);
     };
-  }, [width, height, colors]);
+  }, [width, height, colors, lite]);
 
   if (error) {
     return (

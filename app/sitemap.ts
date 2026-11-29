@@ -15,6 +15,9 @@ const STATIC_ROUTES = [
   { path: "/blogs", priority: 0.7 },
   { path: "/learn-together", priority: 0.6 },
   { path: "/careers", priority: 0.6 },
+  { path: "/contact", priority: 0.6 },
+  { path: "/terms", priority: 0.2 },
+  { path: "/privacy", priority: 0.2 },
 ];
 
 function parseDate(value?: string): Date | undefined {

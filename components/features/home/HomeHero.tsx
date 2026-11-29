@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform, type Variants } from "framer-motion";
-import GlassTorus from "@/components/ui/GlassTorus";
 import LiquidButton from "@/components/ui/LiquidButton";
 import Magnetic from "@/components/ui/Magnetic";
 import ScrollHint from "@/components/ui/ScrollHint";
@@ -174,19 +173,8 @@ export default function HomeHero({ play }: { play: boolean }) {
               </Magnetic>
             </motion.div>
           </motion.div>
-          {/* large 3D glass torus centred just above the hero's bottom edge: its upper half (and a little
-              more) shows, the rest runs on beneath the black section. Kept quiet on purpose (see-through, softer
-              colour, slow, faded in from the top) so it supports the headline instead of competing */}
-          <div className="relative z-0 h-[calc(min(14dvh,16vw)+clamp(9rem,17vw,19rem))] w-full">
-            <div className="absolute left-1/2 hero-torus-drift top-[calc(100%_-_clamp(30rem,72vw,84rem)*0.58)] aspect-square w-[clamp(30rem,72vw,84rem)] -translate-x-1/2 opacity-55 [filter:saturate(0.55)] [mask-image:linear-gradient(to_bottom,transparent_14%,#000_30%)]">
-              <GlassTorus
-                bladeCount={isMobile ? 28 : 44}
-                speed={0.3}
-                scrollSpin={6}
-                className="h-full w-full"
-              />
-            </div>
-          </div>
+          {/* room above the curved top of the black section that follows */}
+          <div aria-hidden className="h-[calc(min(14dvh,16vw)+clamp(3rem,6vw,6rem))] w-full" />
         </div>
       </motion.section>
     </div>

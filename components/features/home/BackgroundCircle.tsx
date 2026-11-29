@@ -12,6 +12,8 @@ interface BackgroundCircleProps {
   wordIndex: number;
   showLogo: boolean;
   totalWords: number;
+  /** Draws the lighter globe (phones): fewer dots, no outline, fewer frames. */
+  lite?: boolean;
 }
 
 /** Globe diameter as a share of the screen's shorter side, with limits (px). */
@@ -44,6 +46,7 @@ export default function BackgroundCircle({
   wordIndex,
   showLogo,
   totalWords,
+  lite = false,
 }: BackgroundCircleProps) {
   const viewport = useSyncExternalStore(subscribeToResize, readViewport, () => SERVER_VIEWPORT);
   const [width, height] = viewport.split("x").map(Number);
@@ -64,7 +67,7 @@ export default function BackgroundCircle({
       transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
       style={{ width: size, height: size, marginLeft: -size / 2, willChange: "transform, opacity" }}
     >
-      <RotatingEarth className="h-full w-full" width={1000} height={1000} />
+      <RotatingEarth className="h-full w-full" width={1000} height={1000} lite={lite} />
     </motion.div>
   );
 }
