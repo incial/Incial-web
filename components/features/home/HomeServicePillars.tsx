@@ -248,11 +248,24 @@ export default function HomeServicePillars() {
       initial={reduced ? false : "hidden"}
       whileInView="shown"
       viewport={{ once: true, margin: "-8%" }}
-      className="flex w-full flex-col gap-4 md:flex-row md:items-center md:gap-5"
+      className={
+        isMobile
+          ? // phones: one row of open cards you swipe sideways (instead of four stacked), running to the
+            // screen's edges with the section's padding kept inside, snapping card by card
+            "-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          : "flex w-full flex-col gap-4 md:flex-row md:items-center md:gap-5"
+      }
     >
-      {pillars.map((pillar, index) => (
-        <PillarCard key={pillar.slug} pillar={pillar} index={index} active={isMobile || index === activeIndex} reduced={reduced} />
-      ))}
+      {pillars.map((pillar, index) =>
+        isMobile ? (
+          // each card most of the screen wide, so the next one peeks in
+          <div key={pillar.slug} className="flex w-[84%] shrink-0 snap-start flex-col [&>article]:flex-1">
+            <PillarCard pillar={pillar} index={index} active reduced={reduced} />
+          </div>
+        ) : (
+          <PillarCard key={pillar.slug} pillar={pillar} index={index} active={index === activeIndex} reduced={reduced} />
+        ),
+      )}
     </motion.div>
   );
 

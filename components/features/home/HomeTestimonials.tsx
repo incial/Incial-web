@@ -11,6 +11,7 @@ import type { Client, Testimonial } from "@/lib/dataLoader";
 import { normalizeImageUrl } from "@/lib/imageUtils";
 import { useClientsData } from "@/lib/useClientsData";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
+import { PHONE_ROW, PHONE_ROW_ITEM } from "./phoneRow";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -271,8 +272,9 @@ function HomeTestimonialsContent({
             </motion.div>
           </motion.div>
 
-          {/* 4 Portrait Case Story Cards */}
-          <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {/* 4 Portrait Case Story Cards: on phones one swipeable row (each card most of the screen
+              wide, the next one peeking in) instead of four screens of scrolling */}
+          <div className={`mt-12 ${PHONE_ROW} sm:grid-cols-2 lg:grid-cols-4`}>
             {stories.map((card, index) => (
               <motion.div
                 key={card.id}
@@ -281,7 +283,7 @@ function HomeTestimonialsContent({
                 viewport={{ once: true, margin: "-6%" }}
                 variants={FADE_UP}
                 custom={index}
-                className="group flex flex-col [perspective:900px] will-change-[transform,opacity,filter]"
+                className={`group flex flex-col [perspective:900px] will-change-[transform,opacity,filter] ${PHONE_ROW_ITEM}`}
               >
                 {/* lifts on hover and tilts gently toward the mouse (the tilt eases with the lift) */}
                 <Link
@@ -378,7 +380,8 @@ function HomeTestimonialsContent({
             </Link>
           </motion.div>
 
-          <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-3">
+          {/* the quotes: a swipeable row on phones too */}
+          <div className={`mt-4 ${PHONE_ROW} sm:grid-cols-2 md:grid-cols-3`}>
             {items.map((item, index) => {
               const logoSrc = logoForTestimonial(item, clients);
               return (
@@ -391,7 +394,7 @@ function HomeTestimonialsContent({
                   custom={index}
                   // only the hover properties transition in CSS: a CSS transition on `transform`
                   // would lag behind the entrance animation that framer drives on it
-                  className="flex flex-col justify-between rounded-2xl border border-black/[0.08] bg-white p-6 transition-[translate,border-color,box-shadow] duration-300 will-change-[transform,opacity,filter] hover:-translate-y-0.5 hover:border-black/20 hover:shadow-md sm:p-7"
+                  className={`flex flex-col justify-between rounded-2xl border border-black/[0.08] bg-white p-6 transition-[translate,border-color,box-shadow] ${PHONE_ROW_ITEM} duration-300 will-change-[transform,opacity,filter] hover:-translate-y-0.5 hover:border-black/20 hover:shadow-md sm:p-7`}
                 >
                   <blockquote className="text-[0.95rem] leading-relaxed text-[#151716]/85">
                     &ldquo;{item.quote}&rdquo;

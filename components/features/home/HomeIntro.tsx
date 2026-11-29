@@ -66,9 +66,12 @@ export default function HomeIntro({ onLeave, onDone, start }: HomeIntroProps) {
   const isLast = wordIndex >= lastIndex;
 
   const progress = useMotionValue(0);
-  // the curtain's shape needs the screen size; on the server (no screen yet) it is simply not clipped,
-  // which is how it starts anyway: covering everything
-  const clipPath = useTransform(progress, (p) => (typeof window === "undefined" ? "none" : sweepPath(p, window.innerWidth, window.innerHeight)));
+  // the curtain's shape needs the screen size. Before the sweep starts it covers everything, which is
+  // the same as not clipping at all, so it is "none" then on the server and in the browser alike
+  // (a computed path there would not match the server's HTML and break hydration)
+  const clipPath = useTransform(progress, (p) =>
+    p <= 0 || typeof window === "undefined" ? "none" : sweepPath(p, window.innerWidth, window.innerHeight),
+  );
   // on phones the panel itself slides up instead (a transform the compositor moves without
   // repainting the screen every frame); it is taller than the screen, its curved bottom edge hidden
   // below it until the slide begins

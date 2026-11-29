@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { apiGetSection, apiSaveSection } from "@/lib/adminApi";
 import type { Client, ClientsData, Testimonial } from "@/lib/dataLoader";
 import ImageUpload from "@/components/admin/ImageUpload";
+import { LogoFlag, LogoReview, LogoReviewSummary } from "@/components/admin/LogoReview";
 import { STORAGE_FOLDERS } from "@/lib/storageFolders";
 import SectionVisibilityToggle from "@/components/admin/SectionVisibilityToggle";
 import { EditDrawer, EmptyState, LoadingState, PageHeader, Panel, SaveButton, TextAreaInput, TextInput } from "@/components/admin/ui";
@@ -110,6 +111,7 @@ export default function AdminClientsPage() {
           description={`${placed} of ${data.clients.length} placed on the world map. Click a logo to edit it.`}
           actions={<SectionVisibilityToggle sectionId="client-logos" label="Show logos" />}
         >
+          <LogoReviewSummary clients={data.clients} />
           {data.clients.length === 0 ? (
             <EmptyState>No clients yet. Use &ldquo;Add client&rdquo; to create the first one.</EmptyState>
           ) : (
@@ -130,6 +132,11 @@ export default function AdminClientsPage() {
                   </span>
                   <span className="px-1 pb-1">
                     <span className="block truncate text-sm font-medium text-foreground">{client.name || "Untitled"}</span>
+                    {client.src && (
+                      <span className="mt-1 block">
+                        <LogoFlag src={client.src} />
+                      </span>
+                    )}
                   </span>
                 </button>
               ))}
@@ -190,6 +197,7 @@ export default function AdminClientsPage() {
           <>
             <TextInput label="Name" value={active.name} onChange={(value) => updateClient(editing, { name: value })} placeholder="Client name" />
             <ImageUpload label="Logo" value={active.src} onChange={(value) => updateClient(editing, { src: value })} folder={STORAGE_FOLDERS.shared.clientLogos} />
+            <LogoReview src={active.src} />
             <div className="flex items-center gap-2">
               <Button size="sm" variant="secondary" isDisabled={editing === 0} onPress={() => moveClient(editing, -1)}>
                 <ArrowLeft size={14} />
