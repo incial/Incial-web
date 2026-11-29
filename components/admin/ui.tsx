@@ -12,12 +12,19 @@ import { Save } from "lucide-react";
 export function PageHeader({
   title,
   description,
+  nav,
   visibility,
   secondary,
   primary,
 }: {
   title: string;
   description?: string;
+  /**
+   * Navigation shown above the title inside the sticky header, such as the tabs between the screens
+   * of one website page. (Put it here, not above the header: the header pulls itself up to the top
+   * of the screen, so anything above it would be covered.)
+   */
+  nav?: ReactNode;
   /** a "show on website" switch */
   visibility?: ReactNode;
   /** buttons like "Add product" */
@@ -26,16 +33,19 @@ export function PageHeader({
   primary?: ReactNode;
 }) {
   return (
-    <div className="sticky -top-6 z-20 -mx-6 -mt-6 mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-separator bg-background/90 px-6 py-4 backdrop-blur lg:-top-8 lg:-mx-8 lg:-mt-8 lg:px-8">
-      <div className="min-w-0">
-        <h2 className="truncate text-xl font-semibold tracking-tight text-foreground">{title}</h2>
-        {description && <p className="mt-0.5 line-clamp-1 text-sm text-muted">{description}</p>}
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        {visibility}
-        {visibility && (secondary || primary) && <Separator orientation="vertical" className="h-6" />}
-        {secondary}
-        {primary}
+    <div className="sticky -top-6 z-20 -mx-6 -mt-6 mb-6 border-b border-separator bg-background/90 px-6 py-4 backdrop-blur lg:-top-8 lg:-mx-8 lg:-mt-8 lg:px-8">
+      {nav && <div className="mb-4">{nav}</div>}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-xl font-semibold tracking-tight text-foreground">{title}</h2>
+          {description && <p className="mt-0.5 line-clamp-1 text-sm text-muted">{description}</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {visibility}
+          {visibility && (secondary || primary) && <Separator orientation="vertical" className="h-6" />}
+          {secondary}
+          {primary}
+        </div>
       </div>
     </div>
   );
@@ -101,16 +111,20 @@ export function TextAreaInput({ label, value, onChange, placeholder, description
   );
 }
 
+/**
+ * An on/off switch. In HeroUI 3, Switch.Content is the clickable part (a label wrapping the hidden
+ * checkbox), so the track and its label both sit inside it; the description stays outside, below.
+ */
 export function ToggleSwitch({ label, description, isSelected, onChange }: { label: string; description?: string; isSelected: boolean; onChange: (value: boolean) => void }) {
   return (
-    <Switch className="flex-row items-center gap-3" isSelected={isSelected} onChange={onChange}>
-      <Switch.Control>
-        <Switch.Thumb />
-      </Switch.Control>
-      <Switch.Content>
-        <Label>{label}</Label>
-        {description && <Description>{description}</Description>}
+    <Switch className="flex flex-col gap-1" isSelected={isSelected} onChange={onChange}>
+      <Switch.Content className="flex cursor-pointer items-center gap-3">
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+        <Label className="cursor-pointer">{label}</Label>
       </Switch.Content>
+      {description && <Description>{description}</Description>}
     </Switch>
   );
 }

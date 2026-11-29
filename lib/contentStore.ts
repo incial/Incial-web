@@ -27,6 +27,9 @@ export const CONTENT_KEYS = [
   "products",
   "sections",
   "learntogether",
+  "site",
+  "home",
+  "careers",
 ] as const;
 export type ContentKey = (typeof CONTENT_KEYS)[number];
 /** The record of uploaded files (see lib/mediaStore.ts), stored alongside the content. */

@@ -2,24 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
 import LiquidSeamWave from "./LiquidSeamWave";
+import { GridFrameAround } from "@/components/ui/GridFrame";
+import type { HomePhoto } from "@/lib/dataLoader";
+import { useHomeContent } from "@/lib/useSiteContent";
 
-interface ServicePhoto {
-  src: string;
-  position: string;
-}
-
-const SERVICE_PHOTOS: readonly ServicePhoto[] = [
-  { src: "/images/services/service-agency.jpg", position: "object-[50%_38%]" },
-  { src: "/images/services/service-ux.jpg", position: "object-center" },
-  { src: "/images/services/service-monitor.jpg", position: "object-[50%_42%]" },
-  { src: "/images/services/service-film.jpg", position: "object-[62%_42%]" },
-  { src: "/images/services/service-web.jpg", position: "object-center" },
-  { src: "/images/services/service-mobile.jpg", position: "object-center" },
-  { src: "/images/services/service-analytics.jpg", position: "object-center" },
-  { src: "/images/services/service-strategy.jpg", position: "object-[50%_35%]" },
-];
+/** How far below the screen the letter reveal starts, as a share of the screen height (1 = at its edge). */
+const REVEAL_AHEAD = 1.35;
+/**
+ * How much extra scrolling the section holds on screen for (a CSS length per breakpoint): half a
+ * screen on wider screens, less on phones, where a long pause on one heading reads as blank space.
+ */
+const HOLD_CLASS = "[--hold:20dvh] md:[--hold:50dvh]";
+/** How long the glide onto the section takes when a quick flick is caught, in seconds. */
+const CATCH_S = 0.55;
 
 const SLIDE_EASE = [0.76, 0, 0.24, 1] as const;
 const LETTER_BOUNCE = { type: "spring", stiffness: 780, damping: 18, mass: 0.3 } as const;
@@ -99,6 +96,8 @@ interface EditorialPhotoFrameProps {
   lit: boolean;
   reduced: boolean;
   tilt?: number;
+  /** The photos it rotates through (edited at /admin/home). */
+  photos: readonly HomePhoto[];
 }
 
 /**
@@ -111,9 +110,10 @@ function EditorialPhotoFrame({
   lit,
   reduced,
   tilt = -2,
+  photos,
 }: EditorialPhotoFrameProps) {
   const frameRef = useRef<HTMLSpanElement>(null);
-  const [photoIndex, setPhotoIndex] = useState(() => initialIndex % SERVICE_PHOTOS.length);
+  const [photoIndex, setPhotoIndex] = useState(() => initialIndex % photos.length);
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -135,9 +135,9 @@ function EditorialPhotoFrame({
       const delay = MIN_SWITCH_MS + Math.random() * (MAX_SWITCH_MS - MIN_SWITCH_MS);
       timerId = window.setTimeout(() => {
         setPhotoIndex((current) => {
-          let next = Math.floor(Math.random() * SERVICE_PHOTOS.length);
+          let next = Math.floor(Math.random() * photos.length);
           if (next === current) {
-            next = (current + 1 + Math.floor(Math.random() * (SERVICE_PHOTOS.length - 1))) % SERVICE_PHOTOS.length;
+            next = (current + 1 + Math.floor(Math.random() * (photos.length - 1))) % photos.length;
           }
           return next;
         });
@@ -147,9 +147,10 @@ function EditorialPhotoFrame({
 
     scheduleNext();
     return () => window.clearTimeout(timerId);
-  }, [isVisible, lit, reduced]);
+  }, [isVisible, lit, reduced, photos.length]);
 
-  const current = SERVICE_PHOTOS[photoIndex];
+  // the list can change when the saved photos arrive, so the index is kept inside it
+  const current = photos[photoIndex % photos.length];
   const shown = reduced || lit;
 
   return (
@@ -181,7 +182,8 @@ function EditorialPhotoFrame({
               fill
               loading="eager"
               sizes="(max-width: 768px) 180px, 420px"
-              className={`object-cover ${current.position} grayscale contrast-[1.1]`}
+              style={{ objectPosition: current.position }}
+              className="object-cover grayscale contrast-[1.1]"
             />
           </motion.span>
         </AnimatePresence>
@@ -237,13 +239,16 @@ function LogoChip({ lit, reduced }: { lit: boolean; reduced: boolean }) {
 }
 
 /**
- * Services editorial centerpiece placed between HomeStatement and HomeEditorialThesis:
- * - Clean white section meeting HomeStatement and HomeEditorialThesis with flat liquid-wave seams.
+ * Services editorial centerpiece placed between HomeStatement and HomeServicePillars:
+ * - Clean white section rising out of the black HomeStatement on a flat liquid-wave seam, and
+ *   flowing straight into the light pillars section below.
  * - Fast sequential letter-by-letter bounce reveal + random 1.2–1.9s photo cycling.
  */
 export default function HomeFutureNetwork() {
   const sectionRef = useRef<HTMLElement>(null);
+  const holdRef = useRef<HTMLDivElement>(null);
   const reduced = Boolean(useReducedMotion());
+  const { letteringPhotos } = useHomeContent();
   const [active, setActive] = useState(false);
   const [lit, setLit] = useState(0);
 
@@ -253,7 +258,9 @@ export default function HomeFutureNetwork() {
 
     const activateIfVisible = () => {
       const rect = node.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.95 && rect.bottom > window.innerHeight * 0.05) {
+      // start while the section is still approaching (a third of a screen below), so even a quick
+      // scroll arrives to the words already showing
+      if (rect.top < window.innerHeight * REVEAL_AHEAD && rect.bottom > 0) {
         setActive(true);
         return true;
       }
@@ -266,7 +273,7 @@ export default function HomeFutureNetwork() {
           setActive(true);
         }
       },
-      { threshold: [0, 0.05, 0.12] },
+      { threshold: [0, 0.05, 0.12], rootMargin: `0px 0px ${Math.round((REVEAL_AHEAD - 1) * 100)}% 0px` },
     );
     observer.observe(node);
 
@@ -283,6 +290,55 @@ export default function HomeFutureNetwork() {
       window.removeEventListener("scroll", onScroll);
     };
   }, [active, reduced]);
+
+  // a quick wheel flick would carry the page straight past this section: when one wheel step would
+  // overshoot its start (going down) or the end of its hold (going up), the page glides onto it
+  // instead, so it is always seen. Ordinary scrolling never triggers this.
+  useEffect(() => {
+    const hold = holdRef.current;
+    if (!hold || reduced) return;
+    let catching = false;
+    let controls: ReturnType<typeof animate<number>> | null = null;
+
+    const glideTo = (target: number) => {
+      catching = true;
+      controls = animate(window.scrollY, target, {
+        duration: CATCH_S,
+        ease: [0.22, 1, 0.36, 1],
+        onUpdate: (value) => window.scrollTo(0, value),
+        onComplete: () => {
+          catching = false;
+          controls = null;
+        },
+      });
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey) return;
+      // while gliding, the flick's leftover wheel events are absorbed
+      if (catching) {
+        event.preventDefault();
+        return;
+      }
+      const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
+      const rect = hold.getBoundingClientRect();
+      const start = window.scrollY + rect.top;
+      const holdEnd = start + hold.offsetHeight - window.innerHeight;
+      if (delta > 0 && rect.top > 1 && rect.top < delta) {
+        event.preventDefault();
+        glideTo(start);
+      } else if (delta < 0 && window.scrollY > holdEnd + 1 && window.scrollY + delta < holdEnd) {
+        event.preventDefault();
+        glideTo(holdEnd);
+      }
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      controls?.stop();
+    };
+  }, [reduced]);
 
   useEffect(() => {
     if (reduced || !active) return;
@@ -306,14 +362,20 @@ export default function HomeFutureNetwork() {
   return (
     <>
       <LiquidSeamWave topColor="#000000" bottomColor="#ffffff" />
+      {/* a short hold: the section stays on screen for half a screen of scrolling, so a quick scroll
+          still shows it before the services cards arrive (no sliding sheet; the page simply pauses) */}
+      <div ref={holdRef} className={`relative z-20 bg-white ${HOLD_CLASS}`} style={{ height: "calc(100dvh + var(--hold))" }}>
       <section
         ref={sectionRef}
         id="services"
         data-tone="light"
         aria-labelledby="services-editorial-heading"
-        className="relative z-20 flex min-h-[100dvh] items-center justify-center bg-white px-5 py-[clamp(7rem,13dvh,12rem)] text-[#151716] sm:px-8 md:px-12"
+        className="sticky top-0 isolate flex h-dvh flex-col items-center justify-center overflow-x-clip bg-white px-5 py-[clamp(7rem,13dvh,12rem)] text-[#151716] md:px-16 lg:px-20"
       >
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center justify-center">
+        {/* the same box as the services section's content (same side padding, 1280px cap), so the
+            grid drawn around it lines up with the services grid below and reads as one continuous grid */}
+        <div className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-col items-center justify-center">
+          <GridFrameAround padX="1.5rem" padY="2.25rem" />
           <h2 id="services-editorial-heading" className="sr-only">
             Branding, Technology &amp; Experiences That Scale.
           </h2>
@@ -321,8 +383,8 @@ export default function HomeFutureNetwork() {
           {/* Invisible rectangular bounding box aligning all 4 rows flush left and right */}
           <div
             aria-hidden="true"
-            className="inline-flex w-fit max-w-full flex-col items-stretch gap-y-[0.16em] font-sans font-medium leading-[1.02] tracking-[-0.04em] text-[#151716]"
-            style={{ fontSize: "clamp(1.65rem, 0.6rem + 5.5vw, 7.1rem)" }}
+            // a little larger on phones, where the desktop scale leaves the lines small in a wide frame
+            className="inline-flex w-fit max-w-full flex-col items-stretch gap-y-[0.16em] font-sans font-medium leading-[1.02] tracking-[-0.04em] text-[#151716] text-[clamp(1.9rem,0.85rem+6vw,2.7rem)] md:text-[clamp(1.65rem,0.6rem+5.5vw,7.1rem)]"
           >
             {/* Line 1: Branding, [photo] */}
             <div className="flex w-full items-center justify-between gap-x-[0.22em] whitespace-nowrap">
@@ -335,6 +397,7 @@ export default function HomeFutureNetwork() {
                 />
               </span>
               <EditorialPhotoFrame
+                photos={letteringPhotos}
                 initialIndex={0}
                 minWidthClass="min-w-[2.4em]"
                 lit={lit > STEP.box1Trigger}
@@ -346,6 +409,7 @@ export default function HomeFutureNetwork() {
             {/* Line 2: [photo] Technology & */}
             <div className="flex w-full items-center justify-between gap-x-[0.22em] whitespace-nowrap">
               <EditorialPhotoFrame
+                photos={letteringPhotos}
                 initialIndex={1}
                 minWidthClass="min-w-[1.15em]"
                 lit={lit > STEP.box2Trigger}
@@ -373,6 +437,7 @@ export default function HomeFutureNetwork() {
                 />
               </span>
               <EditorialPhotoFrame
+                photos={letteringPhotos}
                 initialIndex={2}
                 minWidthClass="min-w-[1.9em]"
                 lit={lit > STEP.box3Trigger}
@@ -384,6 +449,7 @@ export default function HomeFutureNetwork() {
             {/* Line 4: [photo] That Scale.[logo-chip] */}
             <div className="flex w-full items-center justify-between gap-x-[0.22em] whitespace-nowrap">
               <EditorialPhotoFrame
+                photos={letteringPhotos}
                 initialIndex={3}
                 minWidthClass="min-w-[1.5em]"
                 lit={lit > STEP.box4Trigger}
@@ -405,7 +471,7 @@ export default function HomeFutureNetwork() {
           </div>
         </div>
       </section>
-      <LiquidSeamWave topColor="#ffffff" bottomColor="#000000" />
+      </div>
     </>
   );
 }

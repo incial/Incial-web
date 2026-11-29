@@ -8,6 +8,7 @@ import { IoCloseOutline } from "react-icons/io5";
 import SocialLinks from "@/components/ui/SocialLinks";
 import NavMenu from "@/components/layout/NavMenu";
 import { MobileMenu } from "@/components/mobile/MobileMenu";
+import { useHeaderOnDark } from "@/hooks/useHeaderOnDark";
 
 interface HeaderProps {
   menuOpen: boolean;
@@ -15,20 +16,43 @@ interface HeaderProps {
   variant?: "default" | "pill";
   hidden?: boolean;
   hideMobile?: boolean;
-  /**
-   * For light pages: the white header ink is drawn with a difference blend, so it reads as dark on
-   * a light page and as white over anything dark.
-   */
-  blend?: boolean;
 }
 
-export default function Header({
+/** How far the page must scroll before the phone header gets its backdrop. */
+const SCROLLED_PX = 24;
+
+/** True once the page has scrolled further than `px` from the top. */
+function useScrolledPast(px: number): boolean {
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    const check = () => setPast(window.scrollY > px);
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, [px]);
+  return past;
+}
+
+/**
+ * The site header. Its ink follows the section under it: white over dark sections, dark over light
+ * ones (the `.stage-light` colours), on every page; over a dark section the open menu bar turns
+ * white too (`.menu-on-dark`).
+ */
+export default function Header(props: HeaderProps) {
+  const onDark = useHeaderOnDark();
+  return (
+    <div className={onDark ? "contents menu-on-dark" : "contents stage-light"}>
+      <HeaderBar {...props} />
+    </div>
+  );
+}
+
+function HeaderBar({
   menuOpen,
   onToggleMenu,
   variant = "default",
   hidden,
   hideMobile = false,
-  blend = false,
 }: HeaderProps) {
   const pathname = usePathname();
   const shouldHideMobile = hideMobile;
@@ -86,7 +110,7 @@ export default function Header({
   }, [menuOpen, pathname]);
 
   const shouldHide = !menuOpen && (hidden ?? scrollHidden);
-  const blendClass = blend ? " mix-blend-difference" : "";
+  const scrolled = useScrolledPast(SCROLLED_PX);
 
   if (variant === "pill") {
     return (
@@ -166,7 +190,12 @@ export default function Header({
           animate={{ y: shouldHide ? -96 : 0, opacity: shouldHide ? 0 : 1 }}
           transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
           style={{ pointerEvents: menuOpen || shouldHide ? "none" : "auto" }}
-          className={`fixed left-0 right-0 top-0 z-40 flex items-center justify-between bg-transparent px-6 py-5 md:hidden${blendClass}`}
+          data-site-header
+          // once the page scrolls, a frosted band in the page's tone keeps the logo and button
+          // readable over whatever passes underneath (phones have no room to keep it clear)
+          className={`fixed left-0 right-0 top-0 z-40 flex items-center justify-between px-6 py-4 transition-[background-color,backdrop-filter,box-shadow] duration-300 md:hidden ${
+            scrolled && !menuOpen ? "bg-stage/75 shadow-[0_1px_0_rgba(127,127,127,0.18)] backdrop-blur-md" : "bg-transparent"
+          }`}
         >
           <div className="text-sm font-light tracking-wide text-stage-ink">
             We Are <span className="font-bold">incial.</span>
@@ -183,7 +212,7 @@ export default function Header({
 
       {/* always mounted: the phone menu animates itself in and out */}
       {!shouldHideMobile && (
-        <div className="md:hidden">
+        <div className="md:hidden" data-site-header>
           <MobileMenu isOpen={menuOpen} onClose={onToggleMenu} />
         </div>
       )}
@@ -207,7 +236,7 @@ export default function Header({
           opacity: shouldHide ? 0 : 1,
         }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className={`pointer-events-none [&>*]:pointer-events-auto fixed left-0 right-0 top-0 z-50 origin-top items-center justify-between px-10 pb-4 pt-8 md:px-14 hidden md:flex${blendClass}`}
+        className="pointer-events-none [&>*]:pointer-events-auto fixed left-0 right-0 top-0 z-50 origin-top items-center justify-between px-10 pb-4 pt-8 md:px-14 hidden md:flex"
       >
         <div className="text-lg font-light tracking-wide text-stage-ink">
           We Are <span className="font-bold">incial.</span>

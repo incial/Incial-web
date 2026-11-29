@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform, type Variants } from "framer-motion";
 import GlassTorus from "@/components/ui/GlassTorus";
 import LiquidButton from "@/components/ui/LiquidButton";
+import Magnetic from "@/components/ui/Magnetic";
 import ScrollHint from "@/components/ui/ScrollHint";
 import ShaderBackground from "@/components/ui/ShaderBackground";
 import { useDevice } from "@/hooks";
@@ -101,7 +102,8 @@ export default function HomeHero({ play }: { play: boolean }) {
 
         {/* ── first screen: the main logo, with the full-background interactive glass tile grid ── */}
         <div className="relative h-[100svh] min-h-[32rem]">
-          <GlassTiles className="absolute inset-0 h-full overflow-hidden" />
+          {/* the tiles fade out toward the bottom of the screen instead of stopping at a hard edge */}
+          <GlassTiles className="absolute inset-0 h-full overflow-hidden [mask-image:linear-gradient(to_bottom,#000_70%,transparent_98%)]" />
           {play && (
             // only the logo's buttons take the pointer, so the tiles behind still answer it
             <div className="pointer-events-none absolute inset-0 [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
@@ -152,28 +154,35 @@ export default function HomeHero({ play }: { play: boolean }) {
               variants={FOLLOW(0.5)}
               className="mt-[clamp(1.5rem,3vw,2.25rem)] flex flex-wrap justify-center gap-3"
             >
-              <LiquidButton
-                onClick={() => scrollToSection("contact")}
-                variant="ink"
-                className="px-8 py-4 text-sm"
-              >
-                Start a project <span aria-hidden>→</span>
-              </LiquidButton>
-              <LiquidButton
-                onClick={() => scrollToSection("services")}
-                variant="outline"
-                className="px-8 py-4 text-sm"
-              >
-                See what we do
-              </LiquidButton>
+              <Magnetic>
+                <LiquidButton
+                  onClick={() => scrollToSection("contact")}
+                  variant="ink"
+                  className="px-8 py-4 text-sm"
+                >
+                  Start a project <span aria-hidden>→</span>
+                </LiquidButton>
+              </Magnetic>
+              <Magnetic>
+                <LiquidButton
+                  onClick={() => scrollToSection("services")}
+                  variant="outline"
+                  className="px-8 py-4 text-sm"
+                >
+                  See what we do
+                </LiquidButton>
+              </Magnetic>
             </motion.div>
           </motion.div>
-          {/* large 3D glass torus positioned on the white band so only its upper arc is visible above the curved black edge */}
-          <div className="relative z-0 h-[calc(min(14dvh,16vw)+clamp(13rem,22vw,18rem))] w-full">
-            <div className="absolute left-1/2 -top-[clamp(3rem,7vw,6.5rem)] h-[clamp(26rem,68vw,58rem)] w-[clamp(26rem,68vw,58rem)] -translate-x-1/2">
+          {/* large 3D glass torus centred just above the hero's bottom edge: its upper half (and a little
+              more) shows, the rest runs on beneath the black section. Kept quiet on purpose (see-through, softer
+              colour, slow, faded in from the top) so it supports the headline instead of competing */}
+          <div className="relative z-0 h-[calc(min(14dvh,16vw)+clamp(9rem,17vw,19rem))] w-full">
+            <div className="absolute left-1/2 hero-torus-drift top-[calc(100%_-_clamp(30rem,72vw,84rem)*0.58)] aspect-square w-[clamp(30rem,72vw,84rem)] -translate-x-1/2 opacity-55 [filter:saturate(0.55)] [mask-image:linear-gradient(to_bottom,transparent_14%,#000_30%)]">
               <GlassTorus
-                bladeCount={isMobile ? 32 : 56}
-                speed={0.45}
+                bladeCount={isMobile ? 28 : 44}
+                speed={0.3}
+                scrollSpin={6}
                 className="h-full w-full"
               />
             </div>

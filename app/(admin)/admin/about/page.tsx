@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { apiGetSection, apiSaveSection } from "@/lib/adminApi";
 import type { AboutData, Award, TeamMember } from "@/lib/dataLoader";
 import ImageUpload from "@/components/admin/ImageUpload";
+import { STORAGE_FOLDERS } from "@/lib/storageFolders";
 import SectionVisibilityToggle from "@/components/admin/SectionVisibilityToggle";
 import { EmptyState, LoadingState, PageHeader, Panel, SaveButton, TextAreaInput, TextInput } from "@/components/admin/ui";
 
@@ -114,7 +115,7 @@ export default function AdminAboutPage() {
 
         <Tabs.Panel id="story" className="grid items-start gap-4 pt-4 @3xl:grid-cols-2">
           <Panel title="Banner" description="The large picture at the top of the About page." className="@3xl:col-span-2">
-            <ImageUpload label="Banner" value={data.heroBanner} onChange={(value) => change({ heroBanner: value })} folder="images/about" />
+            <ImageUpload label="Banner" value={data.heroBanner} onChange={(value) => change({ heroBanner: value })} folder={STORAGE_FOLDERS.about.images} />
           </Panel>
           <Panel title="Our story" actions={<SectionVisibilityToggle sectionId="about-story" label="Show" />}>
             <TextInput label="Title" value={data.storyTitle} onChange={(value) => change({ storyTitle: value })} />
@@ -182,7 +183,7 @@ export default function AdminAboutPage() {
                             <TextInput label="Name" value={member.name} onChange={(value) => updateMember(index, { name: value })} />
                             <TextInput label="Role" value={member.role} onChange={(value) => updateMember(index, { role: value })} />
                           </div>
-                          <ImageUpload label="Photo" value={member.img} onChange={(value) => updateMember(index, { img: value })} folder="images/about/team" />
+                          <ImageUpload label="Photo" value={member.img} onChange={(value) => updateMember(index, { img: value })} folder={STORAGE_FOLDERS.about.team} />
                           <div className="flex items-center justify-between">
                             <div className="flex gap-2">
                               <Button isIconOnly size="sm" variant="secondary" aria-label="Move up" isDisabled={index === 0} onPress={() => change({ teamMembers: move(data.teamMembers, index, -1) })}>
@@ -231,7 +232,7 @@ export default function AdminAboutPage() {
                     <TextInput label="Year" value={award.year} onChange={(value) => updateAward(index, { year: value })} placeholder="2024" />
                   </div>
                   <TextInput label="Description" value={award.description} onChange={(value) => updateAward(index, { description: value })} />
-                  <ImageUpload label="Icon" value={award.icon} onChange={(value) => updateAward(index, { icon: value })} folder="images/about" />
+                  <ImageUpload label="Icon" value={award.icon} onChange={(value) => updateAward(index, { icon: value })} folder={STORAGE_FOLDERS.about.images} />
                   <div className="flex items-center justify-between">
                     <div className="flex gap-2">
                       <Button isIconOnly size="sm" variant="secondary" aria-label="Move up" isDisabled={index === 0} onPress={() => change({ awards: move(data.awards, index, -1) })}>
@@ -256,12 +257,12 @@ export default function AdminAboutPage() {
           <Panel title="Brand" actions={<SectionVisibilityToggle sectionId="about-brand-impact" label="Show" />}>
             <TextInput label="Title" value={data.brandTitle} onChange={(value) => change({ brandTitle: value })} />
             <TextAreaInput label="Text" value={data.brandText} onChange={(value) => change({ brandText: value })} rows={4} />
-            <ImageUpload label="Picture" value={data.brandImage} onChange={(value) => change({ brandImage: value })} folder="images/about" />
+            <ImageUpload label="Picture" value={data.brandImage} onChange={(value) => change({ brandImage: value })} folder={STORAGE_FOLDERS.about.images} />
           </Panel>
           <Panel title="Impact">
             <TextInput label="Title" value={data.impactTitle} onChange={(value) => change({ impactTitle: value })} />
             <TextAreaInput label="Text" value={data.impactText} onChange={(value) => change({ impactText: value })} rows={4} />
-            <ImageUpload label="Picture" value={data.impactImage} onChange={(value) => change({ impactImage: value })} folder="images/about" />
+            <ImageUpload label="Picture" value={data.impactImage} onChange={(value) => change({ impactImage: value })} folder={STORAGE_FOLDERS.about.images} />
           </Panel>
         </Tabs.Panel>
       </Tabs>

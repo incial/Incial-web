@@ -13,13 +13,10 @@ import { useSectionsConfig } from "@/lib/useSectionsConfig";
 
 interface CaseStudiesClientProps {
   caseStudies: CaseStudy[];
-  /** Banner exactly as set in the admin panel; empty when none is configured. */
-  heroBanner: string;
 }
 
 export default function CaseStudiesClient({
   caseStudies,
-  heroBanner,
 }: CaseStudiesClientProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const sectionsConfig = useSectionsConfig();
@@ -49,7 +46,7 @@ export default function CaseStudiesClient({
   return (
     <div className="relative min-h-screen bg-white">
       {/* Header */}
-      <Header menuOpen={menuOpen} onToggleMenu={handleToggleMenu} blend />
+      <Header menuOpen={menuOpen} onToggleMenu={handleToggleMenu} />
 
       <MenuFrame open={menuOpen} />
 
@@ -64,7 +61,7 @@ export default function CaseStudiesClient({
         {/* Full-screen opening: the shader, with the banner behind the words at half strength */}
         <ShaderHero
           breadcrumbs={[{ label: "Home", href: "/" }, { label: "Work" }]}
-          title={<StretchHeading lead="Case" emphasis="Study" baseWeight={700} emphasisGrow={1.15} />}
+          title={<StretchHeading lead="Case" emphasis="Study" baseWeight={700} stretch={false} />}
           titleClassName="text-5xl italic md:text-8xl"
           tagline={
             <>
@@ -72,8 +69,6 @@ export default function CaseStudiesClient({
               projects we&apos;ve brought to life across various industries:
             </>
           }
-          image={heroBanner || undefined}
-          imageOpacity={0.1}
           scrollTargetId="case-studies-list"
           compact
         />

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Poppins, Noto_Sans } from "next/font/google";
 import "./globals.css";
 import CaseZoomOverlay from "@/components/features/case-studies/ZoomOverlay";
+import { SITE_URL } from "@/lib/seo";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -17,7 +18,6 @@ const notoSans = Noto_Sans({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://incial.com";
 const SITE_NAME = "Incial";
 const SITE_DESCRIPTION =
   "Incial is a creative digital agency building brands, experiences, and products — branding, technology, and digital experience under one roof.";

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { AdminApiError, apiGetSection, apiSaveSection } from "@/lib/adminApi";
 import type { BlogPost, BlogsData } from "@/lib/dataLoader";
 import ImageUpload from "@/components/admin/ImageUpload";
+import { STORAGE_FOLDERS } from "@/lib/storageFolders";
 import ItemList from "@/components/admin/ItemList";
 import SectionVisibilityToggle from "@/components/admin/SectionVisibilityToggle";
 import { ConfirmModal, EmptyState, LoadingState, PageHeader, Panel, SaveButton, TextAreaInput, TextInput } from "@/components/admin/ui";
@@ -147,7 +148,7 @@ export default function AdminBlogsPage() {
       )}
 
       <Panel title="Page banner" description="The header picture of the Blogs page." className="mb-6">
-        <ImageUpload label="Banner" value={data.heroBanner || ""} onChange={(value) => setData({ ...data, heroBanner: value })} folder="images/blogs" />
+        <ImageUpload label="Banner" value={data.heroBanner || ""} onChange={(value) => setData({ ...data, heroBanner: value })} folder={STORAGE_FOLDERS.blog} />
       </Panel>
 
       <Tabs
@@ -199,7 +200,7 @@ export default function AdminBlogsPage() {
             </Panel>
 
             <Panel title="Cover image">
-              <ImageUpload label="Image" value={post.image} onChange={(value) => updatePost({ image: value })} folder="images/blogs" />
+              <ImageUpload label="Image" value={post.image} onChange={(value) => updatePost({ image: value })} folder={STORAGE_FOLDERS.blog} />
               {problems("image").map((message, index) => (
                 <p key={index} className="text-xs text-danger">
                   {message}
@@ -237,7 +238,7 @@ export default function AdminBlogsPage() {
                       label={`Gallery ${index + 1}`}
                       value={url}
                       onChange={(value) => setGallery((post.images || []).map((image, i) => (i === index ? value : image)))}
-                      folder="images/blogs"
+                      folder={STORAGE_FOLDERS.blog}
                     />
                     {(errors[`${pathPrefix}.images[${index}]`] || []).map((message, i) => (
                       <p key={i} className="text-xs text-danger">

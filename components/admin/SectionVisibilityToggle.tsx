@@ -46,12 +46,13 @@ export default function SectionVisibilityToggle({ sectionId, label = "Visible on
   if (!data) return <Spinner size="sm" />;
 
   return (
-    <Switch className="flex-row items-center gap-3" isSelected={isEnabled} isDisabled={saving} onChange={handleChange}>
-      <Switch.Control>
-        <Switch.Thumb />
-      </Switch.Control>
-      <Switch.Content>
-        <Label>{label}</Label>
+    // Switch.Content is the clickable part in HeroUI 3, so the track sits inside it with the label
+    <Switch isSelected={isEnabled} isDisabled={saving} onChange={handleChange}>
+      <Switch.Content className="flex cursor-pointer items-center gap-3">
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+        <Label className="cursor-pointer">{label}</Label>
       </Switch.Content>
     </Switch>
   );

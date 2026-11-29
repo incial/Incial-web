@@ -49,7 +49,7 @@ export default function ProductsPage() {
 
   return (
     <div className="relative min-h-screen bg-white">
-      <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} blend />
+      <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} />
 
       <MenuFrame open={menuOpen} />
 

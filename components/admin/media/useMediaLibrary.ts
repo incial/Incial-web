@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { invalidateCmsCache } from "@/lib/publicCache";
+import { MEDIA_FOLDERS } from "@/lib/storageFolders";
 
 export interface MediaUsage {
   section: string;
@@ -19,17 +20,8 @@ export interface MediaFile {
   usedIn: MediaUsage[];
 }
 
-/** Friendly names for the bucket's folders, in the order they are offered. */
-export const FOLDERS: Array<{ id: string; label: string }> = [
-  { id: "images/about", label: "About" },
-  { id: "clients", label: "Client logos" },
-  { id: "images/products", label: "Products" },
-  { id: "videos/products", label: "Product videos" },
-  { id: "images/case-studies", label: "Case studies" },
-  { id: "images/blogs", label: "Blog posts" },
-  { id: "images", label: "Other images" },
-  { id: "uploads", label: "Uploads" },
-];
+/** Friendly names for the bucket's folders, in the order they are offered (see lib/storageFolders.ts). */
+export const FOLDERS = MEDIA_FOLDERS;
 
 export function folderLabel(id: string): string {
   return FOLDERS.find((folder) => folder.id === id)?.label ?? id;

@@ -7,14 +7,16 @@ import { Avatar, Button, Dropdown, Label } from "@heroui/react";
 import {
   LayoutDashboard,
   Users,
-  Building2,
-  BarChart3,
   BookOpen,
   Briefcase,
   Package,
   Settings2,
   Images,
   GraduationCap,
+  BriefcaseBusiness,
+  Layers,
+  House,
+  Link2,
   LogOut,
   ChevronsUpDown,
   type LucideIcon,
@@ -24,29 +26,37 @@ interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** The admin paths that light this entry (by default, everything under `href`). */
+  match?: readonly string[];
 }
 
+/**
+ * The admin is laid out like the website: one entry per page, then what is shared across pages.
+ * `match` lists every admin path that edits that page, so the entry stays lit on each of them.
+ */
 const groups: Array<{ title: string; items: NavItem[] }> = [
   { title: "Overview", items: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard }] },
   {
-    title: "Website",
+    title: "Pages",
     items: [
-      { href: "/admin/about", label: "About", icon: Users },
-      { href: "/admin/clients", label: "Clients", icon: Building2 },
-      { href: "/admin/products", label: "Products", icon: Package },
-      { href: "/admin/trust", label: "Global presence", icon: BarChart3 },
+      { href: "/admin/home", label: "Home page", icon: House, match: ["/admin/home", "/admin/clients", "/admin/trust"] },
+      { href: "/admin/about", label: "About page", icon: Users },
+      { href: "/admin/home#services", label: "Services pages", icon: Layers, match: [] },
+      { href: "/admin/products", label: "Products page", icon: Package },
+      { href: "/admin/casestudies", label: "Case studies", icon: Briefcase },
+      { href: "/admin/blogs", label: "Blog", icon: BookOpen },
+      { href: "/admin/careers", label: "Careers page", icon: BriefcaseBusiness },
       { href: "/admin/learntogether", label: "LearnTogether", icon: GraduationCap },
     ],
   },
   {
-    title: "Publishing",
+    title: "Across the site",
     items: [
-      { href: "/admin/blogs", label: "Blog posts", icon: BookOpen },
-      { href: "/admin/casestudies", label: "Case studies", icon: Briefcase },
+      { href: "/admin/site", label: "Contact & links", icon: Link2 },
+      { href: "/admin/settings", label: "Show / hide sections", icon: Settings2 },
+      { href: "/admin/media", label: "Media library", icon: Images },
     ],
   },
-  { title: "Library", items: [{ href: "/admin/media", label: "Media library", icon: Images }] },
-  { title: "System", items: [{ href: "/admin/settings", label: "Section settings", icon: Settings2 }] },
 ];
 
 export default function AdminSidebar() {
@@ -72,11 +82,12 @@ export default function AdminSidebar() {
           <div key={group.title}>
             <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-widest text-muted">{group.title}</div>
             <div className="space-y-1">
-              {group.items.map(({ href, label, icon: Icon }) => {
-                const active = href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+              {group.items.map(({ href, label, icon: Icon, match }) => {
+                const active =
+                  href === "/admin" ? pathname === "/admin" : match ? match.some((path) => pathname.startsWith(path)) : pathname.startsWith(href);
                 return (
                   <Link
-                    key={href}
+                    key={label}
                     href={href}
                     aria-current={active ? "page" : undefined}
                     className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${

@@ -9,7 +9,7 @@ export const greetings = [
 
 export const navLinks = [
   { label: "Home", href: "/" },
-  { label: "Services", href: "/#services" },
+  { label: "Services", href: "/#what-we-do" },
   { label: "Works", href: "/case-studies", sectionId: "casestudies" },
   { label: "Products", href: "/products" },
   { label: "About Us", href: "/about", sectionId: "about" },
@@ -24,11 +24,3 @@ export const rotatingWords = [
   "Business",
   "Beyond.",
 ];
-
-export const socialLinks = [
-  { label: "LinkedIn", href: "https://www.linkedin.com/company/incial/" },
-  { label: "Instagram", href: "https://www.instagram.com/incial.in" },
-  { label: "Facebook", href: "https://www.facebook.com/profile.php?id=61571585243145" },
-  { label: "X", href: "https://x.com/incial" },
-  { label: "WhatsApp", href: "https://wa.me/+919074549901" },
-] as const;

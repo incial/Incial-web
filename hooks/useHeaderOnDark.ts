@@ -1,0 +1,101 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useMotionValueEvent, useScroll } from "framer-motion";
+
+/** Where the header sits: the section showing under this line decides its ink. */
+const HEADER_LINE_PX = 40;
+
+/**
+ * Below this share of the screen's width an element is a detail (a card, an avatar, a picture)
+ * rather than the section's surface, and does not decide the header's ink.
+ */
+const MIN_SURFACE_SHARE = 0.4;
+
+/**
+ * True when the section actually visible under the header is a dark one: marked
+ * `data-tone="dark"` (or `"light"`), or, where nothing is marked, a dark solid background colour on
+ * an element wide enough to be the section's surface. It looks at what is painted at that spot, not
+ * at document order, so a section sliding up over a pinned one (or any overlap) is read correctly.
+ * The header and anything inside it are skipped. Three points across the width each give a verdict
+ * and the majority wins, so one dark picture under the middle does not turn the header white.
+ */
+function isDarkUnderHeader(): boolean {
+  const minWidth = window.innerWidth * MIN_SURFACE_SHARE;
+  let dark = 0;
+  let light = 0;
+  for (const share of [0.25, 0.5, 0.75]) {
+    const verdict = toneAt(Math.round(window.innerWidth * share), minWidth);
+    if (verdict === true) dark += 1;
+    else if (verdict === false) light += 1;
+  }
+  return dark > light;
+}
+
+/** The tone at one point under the header: true dark, false light, null when nothing says. */
+function toneAt(x: number, minWidth: number): boolean | null {
+  for (const element of document.elementsFromPoint(x, HEADER_LINE_PX)) {
+    if (element.closest("header, nav, [data-site-header]")) continue;
+    const toned = element.closest<HTMLElement>("[data-tone]");
+    if (toned) return toned.dataset.tone === "dark";
+    if (element.getBoundingClientRect().width < minWidth) continue;
+    // unmarked: go by the colour actually painted there
+    const dark = isDarkBackground(element);
+    if (dark !== null) return dark;
+  }
+  return null;
+}
+
+/** Below this relative luminance (0 black .. 1 white) a background counts as dark. */
+const DARK_LUMINANCE = 0.4;
+
+/**
+ * Whether the element's own solid background is dark, or null when it paints none (transparent or
+ * nearly so), so the caller looks at what lies beneath it instead. Reads rgb() and the oklab() /
+ * oklch() colours Tailwind produces for translucent shades.
+ */
+function isDarkBackground(element: Element): boolean | null {
+  const colour = getComputedStyle(element).backgroundColor;
+  const numbers = colour.match(/-?[\d.]+%?/g);
+  if (!numbers) return null;
+  const value = (raw: string) => (raw.endsWith("%") ? parseFloat(raw) / 100 : Number(raw));
+  if (colour.startsWith("oklab") || colour.startsWith("oklch")) {
+    const lightness = value(numbers[0]);
+    const alpha = numbers.length > 3 ? value(numbers[3]) : 1;
+    if (alpha < 0.5) return null;
+    // OK lightness is close to the cube root of luminance
+    return lightness ** 3 < DARK_LUMINANCE;
+  }
+  const [r, g, b, alpha = 1] = numbers.map(value);
+  if (alpha < 0.5) return null;
+  const channel = (component: number) => {
+    const c = component / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b) < DARK_LUMINANCE;
+}
+
+/**
+ * Whether the header should draw in white ink: true while a dark section (`data-tone="dark"`) shows
+ * under it, false over light ones. Checked on load, as the page scrolls, and on resize.
+ */
+export function useHeaderOnDark(): boolean {
+  const [onDark, setOnDark] = useState(false);
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, "change", () => setOnDark(isDarkUnderHeader()));
+
+  useEffect(() => {
+    const check = () => setOnDark(isDarkUnderHeader());
+    // after the first paint (and once more when late content has laid out)
+    const frame = requestAnimationFrame(check);
+    const timer = window.setTimeout(check, 600);
+    window.addEventListener("resize", check);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
+
+  return onDark;
+}

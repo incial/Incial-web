@@ -18,7 +18,7 @@ interface ClientMarqueeProps {
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const MIN_CARDS_PER_HALF = 8;
-const PIXELS_PER_SECOND = 38;
+const PIXELS_PER_SECOND = 26;
 // average card width, used to keep the scroll speed the same in pixels on every screen
 const CARD_WIDTH_REM = { phone: 13, desktop: 24 };
 const SKELETON_CARDS = 6;

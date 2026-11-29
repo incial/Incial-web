@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useSyncExternalStore, type RefObject } from "react";
 import { motion } from "framer-motion";
 import dynamic from "next/dynamic";
 
@@ -23,8 +23,15 @@ const PEEK = 0.05;
 /** Where the globe's centre ends up behind the text (share of height from the top). */
 const REST_CENTER = 0.54;
 
-function readViewport() {
-  return { width: window.innerWidth, height: window.innerHeight };
+/** The screen size as "width x height" (a string, so an unchanged size reads as the same value). */
+function readViewport(): string {
+  return `${window.innerWidth}x${window.innerHeight}`;
+}
+/** On the server there is no screen: a common desktop size stands in until the page hydrates. */
+const SERVER_VIEWPORT = "1440x900";
+function subscribeToResize(onChange: () => void): () => void {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
 }
 
 /**
@@ -38,15 +45,8 @@ export default function BackgroundCircle({
   showLogo,
   totalWords,
 }: BackgroundCircleProps) {
-  const [viewport, setViewport] = useState(readViewport);
-
-  useEffect(() => {
-    const onResize = () => setViewport(readViewport());
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-
-  const { width, height } = viewport;
+  const viewport = useSyncExternalStore(subscribeToResize, readViewport, () => SERVER_VIEWPORT);
+  const [width, height] = viewport.split("x").map(Number);
   const size = Math.min(MAX_SIZE_PX, Math.max(MIN_SIZE_PX, Math.min(width, height) * SIZE_VMIN));
 
   // the last word is the end point, so the globe is fully up before the logo takes over

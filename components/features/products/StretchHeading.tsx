@@ -13,7 +13,7 @@ interface StretchHeadingProps {
   baseWeight?: number;
   /** How much the emphasised word grows while hovered (1 = not at all). */
   emphasisGrow?: number;
-  /** false keeps the letters still: no weight or width change on hover. */
+  /** false turns the hover effect off entirely: the heading is plain, static text (no pointer handlers). */
   stretch?: boolean;
 }
 

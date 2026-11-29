@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import ClientWorldMap from "@/components/features/home/ClientWorldMap";
 import { isValidLocation } from "@/lib/clientLocations";
 import type { Stat, TrustData } from "@/lib/dataLoader";
@@ -99,19 +99,10 @@ function HomeGlobalPresenceContent({
   const isSectionInView = useInView(sectionRef, { once: true, amount: 0.2 });
   const isMapInView = useInView(mapWrapRef, { once: true, amount: 0.2 });
 
-  // Matches HomeHero: as the bottom scrolls up, it rounds into a wide convex curve opening onto Contact's white frame.
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["end end", "end start"],
-  });
-  const curve = useTransform(scrollYProgress, (progress) => {
-    const amount = Math.min(1, Math.max(0, progress / 0.35));
-    return `min(${14 * amount}dvh, ${16 * amount}vw)`;
-  });
-
   const [title, setTitle] = useState(DEFAULT_TITLE);
   const [subtitle, setSubtitle] = useState(DEFAULT_SUBTITLE);
   const [stats, setStats] = useState<Stat[]>(DEFAULT_STATS);
+  const [savedLocations, setSavedLocations] = useState<TrustData["locations"]>(undefined);
 
   const clients = useClientsData();
 
@@ -126,6 +117,7 @@ function HomeGlobalPresenceContent({
         if (payload.title?.trim()) setTitle(payload.title.trim());
         if (payload.subtitle?.trim()) setSubtitle(payload.subtitle.trim());
         if (payload.stats?.length) setStats(payload.stats);
+        if (Array.isArray(payload.locations)) setSavedLocations(payload.locations);
       })
       .catch(() => {});
 
@@ -134,9 +126,13 @@ function HomeGlobalPresenceContent({
     };
   }, []);
 
+  // the pins placed at /admin/trust; until those are first saved, the places set on clients
   const locations = useMemo(
-    () => (clients?.clients ?? []).map((client) => client.location).filter(isValidLocation),
-    [clients],
+    () =>
+      savedLocations
+        ? savedLocations.filter(isValidLocation)
+        : (clients?.clients ?? []).map((client) => client.location).filter(isValidLocation),
+    [savedLocations, clients],
   );
 
   const singleLineTitle = title.replace(/\s*\n+\s*/g, " ").trim();
@@ -145,42 +141,55 @@ function HomeGlobalPresenceContent({
   const titleTail = commaAt !== -1 ? singleLineTitle.slice(commaAt + 1).trim() : "";
 
   return (
-    <motion.section
+    <section
       ref={sectionRef}
       id="presence"
       data-tone="dark"
       aria-labelledby="global-presence-heading"
-      style={{ ["--section-curve" as string]: curve }}
-      className={`relative z-20 overflow-hidden bg-black px-4 pb-[clamp(8rem,15dvh,12rem)] text-white [border-bottom-left-radius:50%_var(--section-curve)] [border-bottom-right-radius:50%_var(--section-curve)] md:px-12 ${
+      className={`relative z-20 overflow-hidden bg-black px-4 pb-[clamp(5rem,10dvh,8rem)] text-white md:px-12 ${
         hasTestimonialsAbove
           ? "-mt-[min(14dvh,16vw)] pt-[calc(min(14dvh,16vw)+clamp(11.5rem,21dvh,17rem))]"
           : "pt-[clamp(8.5rem,16dvh,13rem)]"
       }`}
     >
         {/* Subtle atmospheric blue glow behind the dark world-map stage */}
-        <div
+        <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/3 h-[350px] w-[600px] -translate-x-1/2 rounded-full bg-gradient-to-b from-[#56A6FF]/10 via-transparent to-transparent opacity-50 blur-3xl"
+          initial={reduced ? false : { opacity: 0, scale: 0.88 }}
+          animate={reduced || isSectionInView ? { opacity: 0.55, scale: 1 } : undefined}
+          transition={{ duration: 1.35, ease: EASE }}
+          className="pointer-events-none absolute left-1/2 top-1/3 h-[350px] w-[600px] -translate-x-1/2 rounded-full bg-gradient-to-b from-[#56A6FF]/12 via-transparent to-transparent blur-3xl will-change-transform"
         />
 
         <div className="relative mx-auto flex max-w-[90rem] flex-col items-center justify-center gap-[clamp(2rem,4.5dvh,3.5rem)] text-center">
           {showTitle && (
-            <motion.div
-              initial={reduced ? false : { opacity: 0, y: 20 }}
-              animate={reduced || isSectionInView ? { opacity: 1, y: 0 } : undefined}
-              transition={{ duration: 0.75, ease: EASE }}
-              className="flex flex-col items-center"
-            >
-              <h2
+            <div className="flex flex-col items-center">
+              <motion.h2
                 id="global-presence-heading"
-                className="font-sans font-light leading-[1.08] tracking-[-0.04em] text-white sm:whitespace-nowrap"
+                initial={reduced ? false : { opacity: 0, y: 30, filter: "blur(12px)" }}
+                animate={
+                  reduced || isSectionInView
+                    ? { opacity: 1, y: 0, filter: "blur(0px)" }
+                    : undefined
+                }
+                transition={{ duration: 1.0, ease: EASE }}
+                className="font-sans font-light leading-[1.08] tracking-[-0.04em] text-white will-change-[transform,opacity,filter] sm:whitespace-nowrap"
                 style={{ fontSize: "clamp(2rem, 1rem + 3.4vw, 4.35rem)" }}
               >
                 <span>{titleLead}</span>
                 {titleTail && <span className="italic text-[#56A6FF]"> {titleTail}</span>}
-              </h2>
+              </motion.h2>
 
-              <p className="mt-[clamp(0.9rem,2vw,1.4rem)] max-w-[36rem] text-[clamp(0.95rem,0.85rem+0.4vw,1.15rem)] leading-relaxed text-white/55">
+              <motion.p
+                initial={reduced ? false : { opacity: 0, y: 20, filter: "blur(8px)" }}
+                animate={
+                  reduced || isSectionInView
+                    ? { opacity: 1, y: 0, filter: "blur(0px)" }
+                    : undefined
+                }
+                transition={{ duration: 0.85, delay: 0.14, ease: EASE }}
+                className="mt-[clamp(0.9rem,2vw,1.4rem)] max-w-[36rem] text-[clamp(0.95rem,0.85rem+0.4vw,1.15rem)] leading-relaxed text-white/55 will-change-[transform,opacity,filter]"
+              >
                 {subtitle.includes(",") ? (
                   <>
                     <span className="text-white/85">{subtitle.slice(0, subtitle.indexOf(",") + 1)}</span>
@@ -189,8 +198,8 @@ function HomeGlobalPresenceContent({
                 ) : (
                   subtitle
                 )}
-              </p>
-            </motion.div>
+              </motion.p>
+            </div>
           )}
 
           {showStats && stats.length > 0 && (
@@ -198,10 +207,14 @@ function HomeGlobalPresenceContent({
               {stats.map((stat, index) => (
                 <motion.div
                   key={stat.id || index}
-                  initial={reduced ? false : { opacity: 0, y: 18 }}
-                  animate={reduced || isSectionInView ? { opacity: 1, y: 0 } : undefined}
-                  transition={{ duration: 0.65, delay: 0.1 + index * 0.1, ease: EASE }}
-                  className="flex min-w-[7rem] flex-col items-center md:min-w-[11rem]"
+                  initial={reduced ? false : { opacity: 0, y: 22, scale: 0.94, filter: "blur(8px)" }}
+                  animate={
+                    reduced || isSectionInView
+                      ? { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+                      : undefined
+                  }
+                  transition={{ duration: 0.85, delay: 0.18 + index * 0.1, ease: EASE }}
+                  className="flex min-w-[7rem] flex-col items-center will-change-[transform,opacity,filter] md:min-w-[11rem]"
                 >
                   <dd className="text-[clamp(2.6rem,1.5rem+3.2vw,4.2rem)] font-semibold italic leading-none tracking-tight text-[#56A6FF] tabular-nums">
                     <CountUp value={stat.value} active={isSectionInView} reduced={reduced} />
@@ -216,10 +229,14 @@ function HomeGlobalPresenceContent({
 
           <motion.div
             ref={mapWrapRef}
-            initial={reduced ? false : { opacity: 0, y: 24 }}
-            animate={reduced || isMapInView ? { opacity: 1, y: 0 } : undefined}
-            transition={{ duration: 0.85, ease: EASE }}
-            className="-mx-4 w-[calc(100%+2rem)] md:mx-0 md:w-[min(100%,calc(52dvh*2),84rem)]"
+            initial={reduced ? false : { opacity: 0, y: 32, scale: 0.95, filter: "blur(10px)" }}
+            animate={
+              reduced || isMapInView
+                ? { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+                : undefined
+            }
+            transition={{ duration: 1.1, delay: 0.12, ease: EASE }}
+            className="-mx-4 w-[calc(100%+2rem)] will-change-[transform,opacity,filter] md:mx-0 md:w-[min(100%,calc(52dvh*2),84rem)]"
             style={{
               maskImage: "radial-gradient(ellipse at center, #000 66%, transparent 100%)",
               WebkitMaskImage: "radial-gradient(ellipse at center, #000 66%, transparent 100%)",
@@ -230,7 +247,7 @@ function HomeGlobalPresenceContent({
             </StageToneProvider>
           </motion.div>
         </div>
-      </motion.section>
+      </section>
   );
 }
 

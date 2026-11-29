@@ -1,11 +1,14 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
 import Breadcrumbs, { type BreadcrumbItem } from "@/components/ui/Breadcrumbs";
 import ScrollHint from "@/components/ui/ScrollHint";
 import ShaderBackground from "@/components/ui/ShaderBackground";
+import TileMatrixField from "@/components/ui/TileMatrixField";
+import { breadcrumbJsonLd } from "@/lib/seo";
 
 interface ShaderHeroProps {
   breadcrumbs: BreadcrumbItem[];
@@ -24,7 +27,10 @@ interface ShaderHeroProps {
    * page shows below it (no "Scroll down" hint). The default is a full-screen opening.
    */
   compact?: boolean;
-  /** Something decorative drawn over the shader and behind the words (e.g. a glass animation). */
+  /**
+   * Something decorative drawn over the shader and behind the words. Every banner gets the faint
+   * glass tile field by default (the About banner's look); pass `null` for a plain shader.
+   */
   decoration?: ReactNode;
 }
 
@@ -48,7 +54,9 @@ export default function ShaderHero({
   compact = false,
   decoration,
 }: ShaderHeroProps) {
+  const banner = decoration === undefined ? <TileMatrixField /> : decoration;
   const ref = useRef<HTMLElement>(null);
+  const pathname = usePathname();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   // While the hero scrolls away, its words move down at half the scroll speed, so they stay in the
   // middle of the black that is still on screen (instead of leaving with the top of the page), and
@@ -67,9 +75,12 @@ export default function ShaderHero({
   return (
     <motion.section
       ref={ref}
+      data-tone="dark"
       style={{ ["--hero-curve" as string]: curve }}
       className={`relative z-10 flex ${compact ? "h-[56dvh] min-h-[34rem] pt-24" : "h-dvh min-h-[28rem]"} flex-col items-center justify-center overflow-hidden bg-black px-6 pb-[14dvh] text-center text-white [border-bottom-left-radius:50%_var(--hero-curve)] [border-bottom-right-radius:50%_var(--hero-curve)]`}
     >
+      {/* the visible breadcrumbs, as structured data for search results */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd(breadcrumbs, pathname) }} />
       <ShaderBackground className="absolute inset-0 z-0 h-full w-full" />
 
       {image && (
@@ -84,7 +95,7 @@ export default function ShaderHero({
         />
       )}
 
-      {decoration && <div className="pointer-events-none absolute inset-0 z-[2]">{decoration}</div>}
+      {banner !== null && <div className="pointer-events-none absolute inset-0 z-[2]">{banner}</div>}
 
       <motion.div style={{ opacity, y: contentY }} className="relative z-10 flex max-w-3xl flex-col items-center">
         <div className="mb-8 flex justify-center">

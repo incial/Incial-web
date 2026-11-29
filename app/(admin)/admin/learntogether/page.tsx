@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@heroui/react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AdminApiError, apiGetSection, apiSaveSection } from "@/lib/adminApi";
 import type {
@@ -13,7 +12,9 @@ import type {
   Stat,
 } from "@/lib/dataLoader";
 import ImageUpload from "@/components/admin/ImageUpload";
-import { EmptyState, LoadingState, PageHeader, Panel, SaveButton, TextAreaInput, TextInput } from "@/components/admin/ui";
+import { STORAGE_FOLDERS } from "@/lib/storageFolders";
+import { AddButton, Entry, EntryActions, move, newId } from "@/components/admin/ListControls";
+import { ConfirmModal, EmptyState, LoadingState, PageHeader, Panel, SaveButton, TextAreaInput, TextInput, ToggleSwitch } from "@/components/admin/ui";
 
 const EMPTY: LearnTogetherData = {
   stats: [],
@@ -21,6 +22,7 @@ const EMPTY: LearnTogetherData = {
   events: [],
   testimonials: [],
   community: { title: "", text: "", buttonLabel: "", url: "" },
+  session: { title: "", date: "", location: "", text: "", buttonLabel: "", url: "", img: "", enabled: true },
   testimonialLayout: "chat",
 };
 
@@ -30,59 +32,41 @@ const TESTIMONIAL_LAYOUTS: Array<{ value: LearnTogetherData["testimonialLayout"]
   { value: "spotlight", label: "One at a time" },
 ];
 
-const FOLDER = "images/learntogether";
 
-function newId(): string {
-  return `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`;
+/** An entry in one of the lists, waiting for its deletion to be confirmed. */
+interface PendingDelete {
+  list: "stats" | "gallery" | "events" | "testimonials";
+  index: number;
+  label: string;
 }
 
-function move<T>(items: T[], index: number, by: number): T[] {
-  const next = [...items];
-  const [item] = next.splice(index, 1);
-  next.splice(index + by, 0, item);
-  return next;
+/** What the confirmation names: the event's title, the person's name, the caption or the number. */
+function pendingDeleteName(data: LearnTogetherData, pending: PendingDelete | null): string {
+  if (!pending) return "";
+  if (pending.list === "events") return data.events[pending.index]?.title || "Untitled event";
+  if (pending.list === "testimonials") return data.testimonials[pending.index]?.name || "Untitled testimonial";
+  if (pending.list === "gallery") return data.gallery[pending.index]?.caption || "Untitled photo";
+  const stat = data.stats[pending.index];
+  return stat ? `${stat.value} ${stat.label}`.trim() : "Untitled number";
 }
 
-/** Move up / move down / remove, under each entry. */
-function EntryActions({ index, count, onMove, onRemove }: { index: number; count: number; onMove: (by: number) => void; onRemove: () => void }) {
-  return (
-    <div className="flex items-center justify-between">
-      <div className="flex gap-2">
-        <Button isIconOnly size="sm" variant="secondary" aria-label="Move up" isDisabled={index === 0} onPress={() => onMove(-1)}>
-          <ArrowUp size={14} />
-        </Button>
-        <Button isIconOnly size="sm" variant="secondary" aria-label="Move down" isDisabled={index === count - 1} onPress={() => onMove(1)}>
-          <ArrowDown size={14} />
-        </Button>
-      </div>
-      <Button size="sm" variant="danger-soft" onPress={onRemove}>
-        <Trash2 size={13} />
-        Remove
-      </Button>
-    </div>
-  );
-}
-
-function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Button size="sm" variant="secondary" onPress={onPress}>
-      <Plus size={14} />
-      {label}
-    </Button>
-  );
-}
-
-function Entry({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-3 rounded-2xl border border-separator p-4">{children}</div>;
-}
 
 export default function AdminLearnTogetherPage() {
   const [data, setData] = useState<LearnTogetherData | null>(null);
   const [saving, setSaving] = useState(false);
+  // the entry waiting for "Delete?" to be confirmed
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
   useEffect(() => {
     apiGetSection<LearnTogetherData>("learntogether")
-      .then((value) => setData({ ...EMPTY, ...value, community: { ...EMPTY.community, ...value.community } }))
+      .then((value) =>
+        setData({
+          ...EMPTY,
+          ...value,
+          community: { ...EMPTY.community, ...value.community },
+          session: { ...EMPTY.session, ...value.session },
+        }),
+      )
       .catch(() => setData(EMPTY));
   }, []);
 
@@ -102,11 +86,21 @@ export default function AdminLearnTogetherPage() {
     });
   }
 
-  async function save() {
+  /** Removes the confirmed entry and saves at once, so it leaves the page without a separate Save. */
+  function confirmDelete() {
+    if (!pendingDelete) return;
+    const { list, index, label } = pendingDelete;
+    const next = { ...current, [list]: current[list].filter((_, i) => i !== index) } as LearnTogetherData;
+    setData(next);
+    setPendingDelete(null);
+    void save(next, `${label} deleted.`);
+  }
+
+  async function save(next: LearnTogetherData = current, message = "LearnTogether saved.") {
     setSaving(true);
     try {
-      await apiSaveSection("learntogether", current);
-      toast.success("LearnTogether saved.");
+      await apiSaveSection("learntogether", next);
+      toast.success(message);
     } catch (error) {
       const detail = error instanceof AdminApiError ? error.details?.[0] : undefined;
       toast.error(detail ? `${detail.path}: ${detail.message}` : "Failed to save.");
@@ -119,8 +113,8 @@ export default function AdminLearnTogetherPage() {
     <div>
       <PageHeader
         title="LearnTogether"
-        description="Gallery photos, past events, testimonials, numbers and the Join Community link on /learn-together. Empty sections stay hidden."
-        primary={<SaveButton saving={saving} onPress={save} />}
+        description="The session open for registration, gallery photos, past events, testimonials, numbers and the Join Community link on /learn-together. Empty sections stay hidden."
+        primary={<SaveButton saving={saving} onPress={() => void save()} />}
       />
 
       <div className="flex flex-col gap-6">
@@ -137,7 +131,7 @@ export default function AdminLearnTogetherPage() {
                 <Entry key={stat.id}>
                   <TextInput label="Value" value={stat.value} onChange={(value) => updateAt("stats", index, { value })} placeholder="12+" />
                   <TextInput label="Label" value={stat.label} onChange={(value) => updateAt("stats", index, { label: value })} placeholder="Events completed" />
-                  <EntryActions index={index} count={current.stats.length} onMove={(by) => change({ stats: move(current.stats, index, by) })} onRemove={() => change({ stats: current.stats.filter((_, i) => i !== index) })} />
+                  <EntryActions index={index} count={current.stats.length} onMove={(by) => change({ stats: move(current.stats, index, by) })} onRemove={() => setPendingDelete({ list: "stats", index, label: "Number" })} />
                 </Entry>
               ))}
             </div>
@@ -155,9 +149,9 @@ export default function AdminLearnTogetherPage() {
             <div className="grid gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3">
               {current.gallery.map((photo: LearnTogetherPhoto, index) => (
                 <Entry key={photo.id}>
-                  <ImageUpload label="Photo" value={photo.img} onChange={(value) => updateAt("gallery", index, { img: value })} folder={`${FOLDER}/gallery`} />
+                  <ImageUpload label="Photo" value={photo.img} onChange={(value) => updateAt("gallery", index, { img: value })} folder={STORAGE_FOLDERS.learnTogether.gallery} />
                   <TextInput label="Caption" value={photo.caption} onChange={(value) => updateAt("gallery", index, { caption: value })} placeholder="Design sprint, Kochi" />
-                  <EntryActions index={index} count={current.gallery.length} onMove={(by) => change({ gallery: move(current.gallery, index, by) })} onRemove={() => change({ gallery: current.gallery.filter((_, i) => i !== index) })} />
+                  <EntryActions index={index} count={current.gallery.length} onMove={(by) => change({ gallery: move(current.gallery, index, by) })} onRemove={() => setPendingDelete({ list: "gallery", index, label: "Photo" })} />
                 </Entry>
               ))}
             </div>
@@ -170,7 +164,7 @@ export default function AdminLearnTogetherPage() {
           actions={
             <AddButton
               label="Add event"
-              onPress={() => change({ events: [{ id: newId(), title: "", date: "", location: "", summary: "", img: "" }, ...current.events] })}
+              onPress={() => change({ events: [{ id: newId(), title: "", date: "", location: "", summary: "", img: "", enabled: true }, ...current.events] })}
             />
           }
         >
@@ -186,8 +180,14 @@ export default function AdminLearnTogetherPage() {
                     <TextInput label="Place" value={event.location} onChange={(value) => updateAt("events", index, { location: value })} placeholder="Incial Studio, Kochi" />
                   </div>
                   <TextAreaInput label="Summary" rows={3} value={event.summary} onChange={(value) => updateAt("events", index, { summary: value })} placeholder="What happened and what people made." />
-                  <ImageUpload label="Photo" value={event.img} onChange={(value) => updateAt("events", index, { img: value })} folder={`${FOLDER}/events`} />
-                  <EntryActions index={index} count={current.events.length} onMove={(by) => change({ events: move(current.events, index, by) })} onRemove={() => change({ events: current.events.filter((_, i) => i !== index) })} />
+                  <ImageUpload label="Photo" value={event.img} onChange={(value) => updateAt("events", index, { img: value })} folder={STORAGE_FOLDERS.learnTogether.events} />
+                  <ToggleSwitch
+                    label="Show on the page"
+                    description="Switch off to hide this event from /learn-together without deleting it."
+                    isSelected={event.enabled !== false}
+                    onChange={(value) => updateAt("events", index, { enabled: value })}
+                  />
+                  <EntryActions index={index} count={current.events.length} onMove={(by) => change({ events: move(current.events, index, by) })} onRemove={() => setPendingDelete({ list: "events", index, label: "Event" })} />
                 </Entry>
               ))}
             </div>
@@ -226,12 +226,44 @@ export default function AdminLearnTogetherPage() {
                     <TextInput label="Name" value={item.name} onChange={(value) => updateAt("testimonials", index, { name: value })} />
                     <TextInput label="Role" value={item.role} onChange={(value) => updateAt("testimonials", index, { role: value })} placeholder="Design learner, 2026" />
                   </div>
-                  <ImageUpload label="Photo (optional)" value={item.img} onChange={(value) => updateAt("testimonials", index, { img: value })} folder={`${FOLDER}/people`} />
-                  <EntryActions index={index} count={current.testimonials.length} onMove={(by) => change({ testimonials: move(current.testimonials, index, by) })} onRemove={() => change({ testimonials: current.testimonials.filter((_, i) => i !== index) })} />
+                  <ImageUpload label="Photo (optional)" value={item.img} onChange={(value) => updateAt("testimonials", index, { img: value })} folder={STORAGE_FOLDERS.learnTogether.people} />
+                  <EntryActions index={index} count={current.testimonials.length} onMove={(by) => change({ testimonials: move(current.testimonials, index, by) })} onRemove={() => setPendingDelete({ list: "testimonials", index, label: "Testimonial" })} />
                 </Entry>
               ))}
             </div>
           )}
+        </Panel>
+
+        <Panel
+          title="Current session"
+          description="The session or event open for sign-ups, shown near the top of the page. It appears when it is switched on and has a title and a registration link."
+          actions={
+            <ToggleSwitch
+              label={current.session.enabled !== false ? "Shown" : "Hidden"}
+              isSelected={current.session.enabled !== false}
+              onChange={(value) => {
+                const next = { ...current, session: { ...current.session, enabled: value } };
+                setData(next);
+                void save(next, value ? "Current session shown." : "Current session hidden.");
+              }}
+            />
+          }
+        >
+          <div className="grid gap-3 @2xl:grid-cols-2">
+            <TextInput label="Title" value={current.session.title} onChange={(value) => change({ session: { ...current.session, title: value } })} placeholder="Weekend Web Build Sprint" />
+            <TextInput label="Button label" value={current.session.buttonLabel} onChange={(value) => change({ session: { ...current.session, buttonLabel: value } })} placeholder="Register now" />
+            <TextInput label="When" value={current.session.date} onChange={(value) => change({ session: { ...current.session, date: value } })} placeholder="Saturdays, from 12 July" />
+            <TextInput label="Where" value={current.session.location} onChange={(value) => change({ session: { ...current.session, location: value } })} placeholder="Incial studio, Kochi / Online" />
+          </div>
+          <TextAreaInput label="Text" rows={2} value={current.session.text} onChange={(value) => change({ session: { ...current.session, text: value } })} />
+          <TextInput
+            label="Registration link"
+            value={current.session.url}
+            onChange={(value) => change({ session: { ...current.session, url: value } })}
+            placeholder="https://forms.gle/... or /register"
+            description="Where the button takes people to register: a page on this site (/...) or an https:// link, such as a Google Form. Outside links open in a new tab."
+          />
+          <ImageUpload label="Picture (optional)" value={current.session.img} onChange={(value) => change({ session: { ...current.session, img: value } })} folder={STORAGE_FOLDERS.learnTogether.session} />
         </Panel>
 
         <Panel title="Join Community" description="The invitation band near the end of the page. Without a link the button is hidden.">
@@ -249,6 +281,15 @@ export default function AdminLearnTogetherPage() {
           />
         </Panel>
       </div>
+      <ConfirmModal
+        isOpen={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title={`Delete this ${pendingDelete?.label.toLowerCase() ?? "entry"}?`}
+        message={`"${pendingDeleteName(current, pendingDelete)}" is removed from /learn-together and saved straight away. This cannot be undone.`}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

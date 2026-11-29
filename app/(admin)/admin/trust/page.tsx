@@ -5,28 +5,38 @@ import { Button } from "@heroui/react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiGetSection, apiSaveSection } from "@/lib/adminApi";
-import type { ClientLocation, ClientsData, Stat, TrustData } from "@/lib/dataLoader";
-import ClientLocations from "./ClientLocations";
+import type { ClientsData, MapLocation, Stat, TrustData } from "@/lib/dataLoader";
+import { LOCATION_PRESETS, isValidLocation } from "@/lib/clientLocations";
+import MapLocations from "./MapLocations";
 import SectionVisibilityToggle from "@/components/admin/SectionVisibilityToggle";
 import { EmptyState, LoadingState, PageHeader, Panel, SaveButton, TextAreaInput, TextInput } from "@/components/admin/ui";
+import { HomePageTabs } from "@/components/admin/PageTabs";
+
+/** The places set on clients (the older way of pinning the map), as plain map pins named by city. */
+function locationsFromClients(clients: ClientsData | null): MapLocation[] {
+  return (clients?.clients ?? [])
+    .map((client) => client.location)
+    .filter(isValidLocation)
+    .map((location, index) => {
+      const city = LOCATION_PRESETS.find((preset) => Math.abs(preset.lat - location.lat) < 0.05 && Math.abs(preset.lng - location.lng) < 0.05);
+      return { id: `pin-${index + 1}`, label: city?.label ?? "Pinned location", lat: location.lat, lng: location.lng };
+    });
+}
 
 export default function AdminTrustPage() {
   const [data, setData] = useState<TrustData | null>(null);
   const [saving, setSaving] = useState(false);
-  const [clients, setClients] = useState<ClientsData | null>(null);
-  const [pickedId, setPickedId] = useState("");
   const [savingMap, setSavingMap] = useState(false);
 
   useEffect(() => {
-    apiGetSection<TrustData>("trust")
-      .then(setData)
-      .catch(() => setData({ eyebrow: "", title: "", subtitle: "", stats: [] }));
-    apiGetSection<ClientsData>("clients")
-      .then((value) => {
-        setClients(value);
-        setPickedId(value.clients[0]?.id ?? "");
-      })
-      .catch(() => setClients({ headerText: "", clients: [], testimonials: [] }));
+    // the section, with its map pins; before pins were saved here they were set on clients, so those
+    // places start the list (named by city where they match one), and nothing on the map is lost
+    Promise.all([
+      apiGetSection<TrustData>("trust").catch((): TrustData => ({ eyebrow: "", title: "", subtitle: "", stats: [] })),
+      apiGetSection<ClientsData>("clients").catch((): ClientsData | null => null),
+    ]).then(([trust, clients]) => {
+      setData({ ...trust, locations: trust.locations ?? locationsFromClients(clients) });
+    });
   }, []);
 
   if (!data) return <LoadingState />;
@@ -40,27 +50,12 @@ export default function AdminTrustPage() {
     });
   }
 
-  function setClientLocation(id: string, location: ClientLocation | undefined) {
-    setClients((current) => {
-      if (!current) return current;
-      return {
-        ...current,
-        clients: current.clients.map((client) => {
-          if (client.id !== id) return client;
-          const next = { ...client, location };
-          if (!location) delete next.location;
-          return next;
-        }),
-      };
-    });
-  }
-
   async function saveMap() {
-    if (!clients) return;
+    if (!data) return;
     setSavingMap(true);
     try {
-      await apiSaveSection("clients", clients);
-      toast.success("Client locations saved.");
+      await apiSaveSection("trust", data);
+      toast.success("Map locations saved.");
     } catch {
       toast.error("Failed to save the locations.");
     } finally {
@@ -84,6 +79,7 @@ export default function AdminTrustPage() {
   return (
     <div>
       <PageHeader
+        nav={<HomePageTabs />}
         title="Global presence & stats"
         description={'Copy, metrics, and world map pins in the "Global Presence" section.'}
         visibility={<SectionVisibilityToggle sectionId="trust" label="Show section" />}
@@ -147,7 +143,7 @@ export default function AdminTrustPage() {
       </div>
 
       <div className="mt-6">
-        <ClientLocations clients={clients} pickedId={pickedId} onPickClient={setPickedId} onChange={setClientLocation} onSave={saveMap} saving={savingMap} />
+        <MapLocations locations={data.locations ?? []} onChange={(locations) => setData({ ...data, locations })} onSave={saveMap} saving={savingMap} />
       </div>
     </div>
   );

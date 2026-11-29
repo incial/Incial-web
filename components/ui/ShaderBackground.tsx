@@ -12,6 +12,8 @@ interface ShaderBackgroundProps {
   fadeBottom?: number;
   /** "dark": the near-black surface; "light": the same in paper white; "green": the LearnTogether green. Defaults to the stage tone (dark unless the home page sets light). */
   variant?: "dark" | "green" | "light";
+  /** Draw the shimmering film grain over the surface (on by default). */
+  grain?: boolean;
 }
 
 const VERTEX = `
@@ -29,6 +31,7 @@ uniform vec2 uRes;
 uniform float uTime;
 uniform vec2 uPointer;  // eased cursor position, 0..1 (y up)
 uniform float uHover;   // 0 when the cursor is away, 1 when it is over the hero
+uniform float uGrain;   // 1 draws the film grain, 0 leaves it out
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -77,7 +80,7 @@ void main() {
   float grainA = hash(gl_FragCoord.xy + floor(grainStep) * 37.0);
   float grainB = hash(gl_FragCoord.xy + (floor(grainStep) + 1.0) * 37.0);
   float grain = mix(grainA, grainB, smoothstep(0.0, 1.0, fract(grainStep)));
-  texture += (grain - 0.5) * 0.028;
+  texture += (grain - 0.5) * 0.028 * uGrain;
 
   // brighter in the middle, darker toward the corners
   vec2 c = uv - 0.5;
@@ -106,6 +109,7 @@ uniform vec2 uRes;
 uniform float uTime;
 uniform vec2 uPointer;  // eased cursor position, 0..1 (y up)
 uniform float uHover;   // 0 when the cursor is away, 1 when it is over the hero
+uniform float uGrain;   // 1 draws the film grain, 0 leaves it out
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -154,7 +158,7 @@ void main() {
   float grainA = hash(gl_FragCoord.xy + floor(grainStep) * 37.0);
   float grainB = hash(gl_FragCoord.xy + (floor(grainStep) + 1.0) * 37.0);
   float grain = mix(grainA, grainB, smoothstep(0.0, 1.0, fract(grainStep)));
-  texture += (grain - 0.5) * 0.028;
+  texture += (grain - 0.5) * 0.028 * uGrain;
 
   // brighter in the middle, darker toward the corners
   vec2 c = uv - 0.5;
@@ -187,6 +191,7 @@ uniform vec2 uRes;
 uniform float uTime;
 uniform vec2 uPointer;
 uniform float uHover;
+uniform float uGrain;   // 1 draws the film grain, 0 leaves it out
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -250,7 +255,7 @@ void main() {
   float grainA = hash(gl_FragCoord.xy + floor(grainStep) * 37.0);
   float grainB = hash(gl_FragCoord.xy + (floor(grainStep) + 1.0) * 37.0);
   float grain = mix(grainA, grainB, smoothstep(0.0, 1.0, fract(grainStep)));
-  color += (grain - 0.5) * 0.075;
+  color += (grain - 0.5) * 0.075 * uGrain;
 
   gl_FragColor = vec4(color, 1.0);
 }
@@ -281,7 +286,7 @@ function compile(gl: WebGLRenderingContext, type: number, source: string): WebGL
 }
 
 /** A WebGL shader that fills its (positioned) parent. Draws nothing if WebGL is unavailable. */
-export default function ShaderBackground({ className = "", fadeBottom = 0, variant }: ShaderBackgroundProps) {
+export default function ShaderBackground({ className = "", fadeBottom = 0, variant, grain = true }: ShaderBackgroundProps) {
   const tone = useStageTone();
   const surface = variant ?? tone;
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -318,6 +323,7 @@ export default function ShaderBackground({ className = "", fadeBottom = 0, varia
     const uTime = gl.getUniformLocation(program, "uTime");
     const uPointer = gl.getUniformLocation(program, "uPointer");
     const uHover = gl.getUniformLocation(program, "uHover");
+    gl.uniform1f(gl.getUniformLocation(program, "uGrain"), grain ? 1 : 0);
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
@@ -429,7 +435,7 @@ export default function ShaderBackground({ className = "", fadeBottom = 0, varia
       // The context is deliberately not released here: React's dev double-mount would otherwise
       // leave this same canvas with a lost context (a blank white hero). It is freed with the canvas.
     };
-  }, [surface]);
+  }, [surface, grain]);
 
   // opaque down to the start of the fade, then easing smoothly to transparent at the bottom edge
   const fadeStart = `${Math.round((1 - fadeBottom) * 100)}%`;

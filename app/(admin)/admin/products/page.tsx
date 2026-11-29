@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { apiGetSection, apiSaveSection } from "@/lib/adminApi";
 import type { Product, ProductsData } from "@/lib/dataLoader";
 import ImageUpload from "@/components/admin/ImageUpload";
+import { STORAGE_FOLDERS } from "@/lib/storageFolders";
 import SectionVisibilityToggle from "@/components/admin/SectionVisibilityToggle";
 import {
   ConfirmModal,
@@ -228,7 +229,7 @@ export default function AdminProductsPage() {
                   label={active.mediaType === "video" || active.video ? "Poster / fallback image" : "Product image"}
                   value={active.image}
                   onChange={(value) => update("image", value)}
-                  folder="images/products"
+                  folder={STORAGE_FOLDERS.products.images}
                 />
                 <ImageUpload
                   kind="video"
@@ -240,7 +241,7 @@ export default function AdminProductsPage() {
                       mediaType: value ? "video" : "image",
                     })
                   }
-                  folder="videos/products"
+                  folder={STORAGE_FOLDERS.products.videos}
                 />
               </div>
             </Panel>
