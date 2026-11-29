@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Header, MenuFrame } from "@/components/layout";
 import HomeClients from "./HomeClients";
@@ -12,15 +12,7 @@ import HomeIntro from "./HomeIntro";
 import HomeServicePillars from "./HomeServicePillars";
 import HomeStatement from "./HomeStatement";
 import HomeTestimonials from "./HomeTestimonials";
-
-/** The open menu bar is black on the home page (and its frame with it). */
-const noopSubscribe = () => () => {};
-let landingHash: string | null = null;
-/** The hash the page was opened with, kept from the first read (later menu jumps change it). */
-function readLandingHash(): string {
-  if (landingHash === null) landingHash = window.location.hash.replace("#", "");
-  return landingHash;
-}
+import { useLandingHash, useResetLandingHashOnLeave } from "./landingHash";
 
 /**
  * The home page: the intro on black (the words and the rising globe over the shader), the light
@@ -30,8 +22,9 @@ function readLandingHash(): string {
  */
 export default function HomePage({ active }: { active: boolean }) {
   // the section the visitor landed on (/#contact): "" while the page is rendered on the server and
-  // during hydration, then the address's hash, read once
-  const initialHash = useSyncExternalStore(noopSubscribe, readLandingHash, () => "");
+  // during hydration, then the address's hash, read once per visit
+  const initialHash = useLandingHash();
+  useResetLandingHashOnLeave();
   const [introEnded, setIntroDone] = useState(false);
   // the page starts its entrance as the black begins to sweep away, not after it has gone
   const [revealStarted, setRevealing] = useState(false);

@@ -7,6 +7,7 @@ import GreetingsOverlay from "@/components/sections/GreetingsOverlay";
 // Rendered on the server too, so search engines read the whole page; visitors still see it open on
 // black, because the greetings overlay covers it until the intro starts.
 import HomePage from "@/components/features/home/HomePage";
+import { useLandingHash } from "@/components/features/home/landingHash";
 
 const GREETING_STEP_MS = 500;
 const SESSION_KEY = "initial-load-done";
@@ -19,7 +20,9 @@ export default function Home() {
   const sessionDone = useSyncExternalStore(noopSubscribe, getSessionSnapshot, getServerSnapshot);
   const [completed, setCompleted] = useState(false);
   const [greetingIndex, setGreetingIndex] = useState(0);
-  const isReady = sessionDone || completed;
+  // arriving at a section (/#contact, from the menu on another page) goes straight there: no greetings
+  const landingHash = useLandingHash();
+  const isReady = sessionDone || completed || Boolean(landingHash);
 
   /* ── Greeting preloader ("Hello" in many languages, on black): once per session ── */
   useEffect(() => {

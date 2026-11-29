@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { GridFrameAround } from "@/components/ui/GridFrame";
+import LiquidButton from "@/components/ui/LiquidButton";
+import { useSiteContent } from "@/lib/useSiteContent";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -37,12 +39,14 @@ function FloatChip({ children, delay }: { children: ReactNode; delay: number }) 
 }
 
 /**
- * The closing statement of the products page: a large light line ending in the logo chip, and a
- * quiet sub-line, centred on the pale page.
+ * The closing statement of the products page: a large light line ending in the logo chip, a quiet
+ * sub-line and a way to get in touch (Start a project, or email), centred on the pale page.
  */
 export default function ProductsOutro() {
+  // the contact email edited at /admin/site
+  const { contact } = useSiteContent();
   return (
-    <section className="relative flex min-h-[78dvh] w-full flex-col items-center justify-center overflow-x-clip px-5 text-center text-[#151716] md:px-16 lg:px-20">
+    <section className="relative flex w-full flex-col items-center justify-center overflow-x-clip px-5 py-16 text-center text-[#151716] md:min-h-[78dvh] md:px-16 md:py-0 lg:px-20">
       {/* the home page's grid frame: hairlines round the words, a "+" at each corner, ends faded */}
       <div className="relative isolate mx-auto flex w-full max-w-[1280px] flex-col items-center py-[clamp(2.5rem,6vw,4.5rem)]">
         <GridFrameAround padX="1.5rem" padY="2.25rem" />
@@ -71,6 +75,25 @@ export default function ProductsOutro() {
       >
         WorkHub and StockFlow are just the beginning. More simple, practical products are coming soon.
       </motion.p>
+
+      {/* the way forward from here: talk to the team (the home page's contact form, or straight by email) */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-20%" }}
+        transition={{ delay: 0.55, duration: 1, ease: EASE }}
+        className="mt-[clamp(1.5rem,3vw,2.25rem)] flex flex-wrap items-center justify-center gap-x-5 gap-y-3"
+      >
+        <LiquidButton href="/#contact" variant="ink" className="px-8 py-4 text-sm">
+          Start a project <span aria-hidden>→</span>
+        </LiquidButton>
+        <a
+          href={`mailto:${contact.email}`}
+          className="text-sm font-medium text-[#151716]/70 underline decoration-black/20 underline-offset-4 transition-colors hover:text-[#151716] hover:decoration-black/60"
+        >
+          or email {contact.email}
+        </a>
+      </motion.div>
       </div>
     </section>
   );

@@ -1,3 +1,5 @@
+import { checkLogoShape, checkLogoType } from "@/lib/logoRules";
+
 /** What may be uploaded: the file's type decides its extension, never the name the user gave it. */
 export const ALLOWED_TYPES: Record<string, string> = {
   "image/png": "png",
@@ -12,8 +14,6 @@ export const ALLOWED_TYPES: Record<string, string> = {
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
-export const CLIENT_LOGO_MIN_WIDTH = 1000;
-export const CLIENT_LOGO_MIN_HEIGHT = 500;
 
 /** A folder under incial-web/, e.g. "images/about" or "clients"; no "..", no leading slash. */
 export const FOLDER_PATTERN = /^[a-z0-9_-]+(\/[a-z0-9_-]+)*$/i;
@@ -88,23 +88,54 @@ export function readImageDimensions(bytes: Uint8Array, mimeType: string): { widt
 
 export type DimensionCheck = { ok: true } | { ok: false; status: number; error: string };
 
-/** Enforces minimum pixel dimensions for client logo uploads. */
-export function checkClientLogoDimensions(bytes: Uint8Array, mimeType: string): DimensionCheck {
-  if (mimeType === "image/svg+xml") return { ok: true };
-  const dims = readImageDimensions(bytes, mimeType);
-  if (!dims) {
-    return {
-      ok: false,
-      status: 400,
-      error: "Could not verify image dimensions. Please upload a valid PNG, JPEG, WebP, or SVG client logo.",
-    };
+/**
+ * Whether a PNG or WebP can hold transparency: a PNG with an alpha channel (colour type 4 or 6) or a
+ * tRNS chunk, a WebP with its alpha flag (extended format) or a lossless one marked as having alpha.
+ */
+export function hasAlphaChannel(bytes: Uint8Array, mimeType: string): boolean {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (mimeType === "image/png" && bytes.length >= 33 && dv.getUint32(0) === 0x89504e47) {
+    const colourType = bytes[25];
+    if (colourType === 4 || colourType === 6) return true;
+    // walk the chunks up to the image data for a tRNS (transparency) chunk
+    let offset = 8;
+    while (offset + 8 <= bytes.length) {
+      const length = dv.getUint32(offset);
+      const type = String.fromCharCode(bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]);
+      if (type === "tRNS") return true;
+      if (type === "IDAT" || type === "IEND") return false;
+      offset += 12 + length;
+    }
+    return false;
   }
-  if (dims.width < CLIENT_LOGO_MIN_WIDTH || dims.height < CLIENT_LOGO_MIN_HEIGHT) {
-    return {
-      ok: false,
-      status: 400,
-      error: `Client logo is too small (${dims.width}×${dims.height}). Minimum required size is ${CLIENT_LOGO_MIN_WIDTH}×${CLIENT_LOGO_MIN_HEIGHT}px.`,
-    };
+  if (mimeType === "image/webp" && bytes.length >= 30 && dv.getUint32(0) === 0x52494646 && dv.getUint32(8) === 0x57454250) {
+    const chunk = String.fromCharCode(bytes[12], bytes[13], bytes[14], bytes[15]);
+    if (chunk === "VP8X") return (bytes[20] & 0x10) !== 0;
+    if (chunk === "VP8L" && bytes.length >= 25) return ((dv.getUint32(21, true) >> 28) & 1) === 1;
+    return false;
+  }
+  return false;
+}
+
+/**
+ * The client-logo standard (lib/logoRules.ts), checked on the server: a transparent PNG, SVG or WebP
+ * of a sensible size and shape. The admin also checks that the corners are clear and trims margins
+ * before uploading; this makes sure nothing that skipped those checks gets stored.
+ */
+export function checkClientLogo(bytes: Uint8Array, mimeType: string): DimensionCheck {
+  const type = checkLogoType(mimeType, bytes.byteLength);
+  if (!type.ok) return { ok: false, status: 400, error: type.error };
+  if (mimeType === "image/svg+xml") return { ok: true };
+  // the name says PNG or WebP but the content is a JPEG (a renamed file): it cannot be transparent
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { ok: false, status: 400, error: "This file is a JPEG renamed to look like a PNG or WebP, so it cannot be transparent. Export the logo again as a real PNG or WebP with a transparent background." };
+  }
+  const dims = readImageDimensions(bytes, mimeType);
+  if (!dims) return { ok: false, status: 400, error: "Could not read the logo's size. Please upload a valid PNG, SVG or WebP." };
+  const shape = checkLogoShape(dims.width, dims.height);
+  if (!shape.ok) return { ok: false, status: 400, error: shape.error };
+  if (!hasAlphaChannel(bytes, mimeType)) {
+    return { ok: false, status: 400, error: "Client logos need a transparent background. Export the logo as a PNG or WebP with transparency." };
   }
   return { ok: true };
 }

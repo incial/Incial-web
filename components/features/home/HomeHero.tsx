@@ -158,7 +158,7 @@ export default function HomeHero({ play }: { play: boolean }) {
                 <LiquidButton
                   onClick={() => scrollToSection("contact")}
                   variant="ink"
-                  className="px-8 py-4 text-sm"
+                  className="w-56 px-8 py-4 text-sm sm:w-auto"
                 >
                   Start a project <span aria-hidden>→</span>
                 </LiquidButton>
@@ -167,7 +167,7 @@ export default function HomeHero({ play }: { play: boolean }) {
                 <LiquidButton
                   onClick={() => scrollToSection("services")}
                   variant="outline"
-                  className="px-8 py-4 text-sm"
+                  className="w-56 px-8 py-4 text-sm sm:w-auto"
                 >
                   See what we do
                 </LiquidButton>
