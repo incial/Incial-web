@@ -30,6 +30,9 @@ export const KEY_PAGES: readonly { path: string; title: string; about: string }[
   { path: "/privacy", title: "Privacy Policy", about: "What personal information the website collects and why." },
 ];
 
+/** The logo for structured data: the white mark on black, as a PNG that search results can show. */
+const SCHEMA_LOGO_PATH = "/logo/incial-logo-512.png";
+
 /** Social profiles that identify the business (a chat link such as WhatsApp is not a profile). */
 const NOT_A_PROFILE = new Set(["WhatsApp"]);
 
@@ -49,7 +52,9 @@ export function siteJsonLd(site: SiteContent): string {
         "@id": organizationId,
         name: SITE_NAME,
         url: SITE_URL,
-        logo: absoluteUrl("/logo/Logoo-white.svg"),
+        // Search results show the logo on white, so the white SVG mark would be invisible: use it on black.
+        logo: absoluteUrl(SCHEMA_LOGO_PATH),
+        image: absoluteUrl(SCHEMA_LOGO_PATH),
         description: SITE_DESCRIPTION,
         slogan: SITE_TAGLINE,
         email: site.contact.email,
