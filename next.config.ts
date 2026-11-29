@@ -85,6 +85,17 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      // One host for search engines: www.incial.in served the whole site as a duplicate.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.incial.in" }],
+        destination: "https://incial.in/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     return {
       // an agent asking for Markdown at the home page gets its Markdown version instead of HTML
