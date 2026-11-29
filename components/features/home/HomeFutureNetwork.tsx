@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import Image from "next/image";
 import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
 import LiquidSeamWave from "./LiquidSeamWave";
@@ -17,6 +17,36 @@ const REVEAL_AHEAD = 1.35;
 const HOLD_CLASS = "[--hold:20dvh] md:[--hold:50dvh]";
 /** How long the glide onto the section takes when a quick flick is caught, in seconds. */
 const CATCH_S = 0.55;
+
+/** Within this many pixels the phone lettering already fits, so a re-measure leaves it alone. */
+const FIT_TOLERANCE_PX = 0.5;
+
+/**
+ * Sizes the phone lettering so its widest phrase spans exactly the width of the photo bands (the
+ * block's own width): every size in the block is in em, so the bands, gaps and logo chip follow and
+ * the text and pictures stay in proportion. Re-measures when the width changes and once the web font
+ * has loaded; does nothing while the block is hidden (wider screens).
+ */
+function useFitWidestLine(ref: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const fit = () => {
+      const width = box.clientWidth;
+      const lines = Array.from(box.querySelectorAll<HTMLElement>("[data-fit-line]"));
+      const widest = Math.max(0, ...lines.map((line) => line.scrollWidth));
+      if (!width || !widest) return;
+      const current = parseFloat(getComputedStyle(box).fontSize);
+      const next = (current * width) / widest;
+      if (Math.abs(next - current) > FIT_TOLERANCE_PX) box.style.fontSize = `${next}px`;
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    void document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, [ref]);
+}
 
 /** The phone layout's four phrases, each with its place in the reveal sequence. */
 const PHONE_LINES = [
@@ -260,6 +290,8 @@ export default function HomeFutureNetwork() {
   const holdRef = useRef<HTMLDivElement>(null);
   const reduced = Boolean(useReducedMotion());
   const { letteringPhotos } = useHomeContent();
+  const phoneLetteringRef = useRef<HTMLDivElement>(null);
+  useFitWidestLine(phoneLetteringRef);
   const [active, setActive] = useState(false);
   const [lit, setLit] = useState(0);
 
@@ -483,12 +515,13 @@ export default function HomeFutureNetwork() {
           {/* Phones: each phrase large and centred on its own line, with the photo frame scaled in em so
               typography and imagery stay in alignment across every mobile/small-tablet width */}
           <div
+            ref={phoneLetteringRef}
             aria-hidden="true"
             className="flex w-full flex-col items-center gap-y-[0.46em] font-sans text-[clamp(2.55rem,13.6vw,6.2rem)] font-medium leading-[1.02] tracking-[-0.045em] text-[#151716] md:hidden"
           >
             {PHONE_LINES.map((line, index) => (
               <div key={line.text} className="flex w-full flex-col items-center gap-y-[0.26em]">
-                <p className="inline-flex items-baseline whitespace-nowrap text-center">
+                <p data-fit-line className="inline-flex items-baseline whitespace-nowrap text-center">
                   <LetterRun text={line.text} startIndex={STEP[line.start]} lit={lit} reduced={reduced} />
                   {index === PHONE_LINES.length - 1 && <LogoChip lit={lit > STEP.logoTrigger} reduced={reduced} />}
                 </p>

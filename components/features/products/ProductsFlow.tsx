@@ -10,9 +10,8 @@ import {
   type MotionValue,
 } from "framer-motion";
 import Image from "next/image";
+import FlowingGlass from "./FlowingGlass";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
-import GlassTorus from "@/components/ui/GlassTorus";
-import { useDevice } from "@/hooks";
 import { ProductCard, ProductCaption, firstParagraph } from "./ProductParts";
 import ShaderHero from "@/components/ui/ShaderHero";
 import StretchHeading from "./StretchHeading";
@@ -136,7 +135,6 @@ function StaticProducts({ products }: ProductsFlowProps) {
 
 function FlowBody({ products, reduced }: ProductsFlowProps & { reduced: boolean }) {
   const count = products.length;
-  const { isMobile } = useDevice();
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
   const dotRefs = useRef<Array<HTMLSpanElement | null>>([]);
@@ -223,13 +221,6 @@ function FlowBody({ products, reduced }: ProductsFlowProps & { reduced: boolean 
 
       {/* "Let's explore our products." */}
       <div ref={headingRef} className="relative flex flex-col items-center px-6 pt-[clamp(4.5rem,10dvh,6rem)] md:pt-[clamp(5rem,13dvh,9rem)]">
-        {/* the live glass torus, faint and half off the right edge beside the heading: its discs
-          flow round slowly and turn a little as the page scrolls */}
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-x-clip">
-          <div className="absolute right-0 top-[clamp(2rem,6dvh,4rem)] aspect-square w-[60vw] translate-x-[58%] opacity-40 [filter:saturate(0.6)] md:w-[30vw] md:translate-x-[48%]">
-            <GlassTorus bladeCount={isMobile ? 24 : 40} speed={0.3} scrollSpin={6} interactive={false} className="h-full w-full" />
-          </div>
-        </div>
         <motion.p
           initial={reduced ? false : { opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -256,6 +247,15 @@ function FlowBody({ products, reduced }: ProductsFlowProps & { reduced: boolean 
 
       {/* the rows: rail and captions on the left, pictures on the right */}
       <div className="relative ml-4 mt-[clamp(6rem,17dvh,9rem)] w-[calc(100%-2.25rem)] md:mx-auto md:mt-[clamp(14rem,45dvh,28rem)] md:w-[min(86vw,80rem)]">
+        {/* live glass at the page's sides, cut off by its edges, as in the brand's motion reference,
+            one per screen: a glass ring on the left above the first product, and the same ring at the
+            same angle on the right below the last one, reaching further in as a horizontal sweep. Each stays in place while its glass flows,
+            glows softly, and keeps clear of the captions and pictures (tablets and up: phones have
+            no room beside them) */}
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-screen -translate-x-1/2 overflow-x-clip md:block">
+          <FlowingGlass side="left" className="top-[clamp(-20rem,-40dvh,-9rem)] w-[30vw]" />
+          <FlowingGlass side="right" wide className="bottom-[clamp(-24rem,-32dvh,-11rem)] w-[30vw]" glowDelay={1.5} />
+        </div>
         {products.map((product, index) => (
           <ProductRow
             key={product.id}

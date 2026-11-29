@@ -113,18 +113,40 @@ export default function HomeIntro({ onLeave, onDone, start }: HomeIntroProps) {
   }, [leaving, progress, onLeave, onDone]);
 
   return (
-    <motion.div aria-hidden className="fixed inset-0 z-[60] overflow-hidden bg-black text-white" style={{ clipPath, willChange: "clip-path" }}>
+    <motion.div className="fixed inset-0 z-[60] overflow-hidden bg-black text-white" style={{ clipPath, willChange: "clip-path" }}>
       <ShaderBackground variant="dark" grain={false} className="absolute inset-0 h-full w-full" />
       <motion.div
         className="absolute inset-0 z-20 flex items-center justify-center"
         animate={{ opacity: leaving ? 0 : 1, y: leaving ? -60 : 0 }}
         transition={{ duration: 0.6, ease: [0.65, 0, 0.35, 1] }}
       >
-        <RotatingText wordIndex={wordIndex} words={rotatingWords} />
+        <div aria-hidden>
+          <RotatingText wordIndex={wordIndex} words={rotatingWords} />
+        </div>
       </motion.div>
       <motion.div className="absolute inset-0" animate={{ y: leaving ? "-18%" : "0%" }} transition={{ duration: EXIT_S, ease: [0.65, 0, 0.35, 1] }}>
-        <BackgroundCircle wordIndex={wordIndex} showLogo={false} totalWords={rotatingWords.length} />
+        <div aria-hidden className="absolute inset-0">
+          <BackgroundCircle wordIndex={wordIndex} showLogo={false} totalWords={rotatingWords.length} />
+        </div>
       </motion.div>
+      {/* skips the rest of the intro: the black sweeps away and the page shows */}
+      {start && (
+        <motion.button
+          type="button"
+          onClick={leave}
+          onTouchStart={(event) => event.stopPropagation()}
+          aria-label="Skip intro"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: leaving ? 0 : 1, y: 0 }}
+          transition={{ duration: 0.5, delay: leaving ? 0 : 1.2 }}
+          disabled={leaving}
+          className="absolute bottom-[clamp(1.5rem,5dvh,3rem)] left-1/2 z-30 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-white/25 bg-white/5 text-white backdrop-blur-sm transition-colors hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+        >
+          <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 motion-safe:animate-bounce" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 5v14M6 13l6 6 6-6" />
+          </svg>
+        </motion.button>
+      )}
     </motion.div>
   );
 }
