@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useHeaderOnDark } from "@/hooks/useHeaderOnDark";
 
 interface MenuFrameProps {
   open: boolean;
@@ -13,6 +14,8 @@ interface MenuFrameProps {
  * When the menu is closed the window is the whole screen, so the frame is out of sight.
  */
 export default function MenuFrame({ open }: MenuFrameProps) {
+  // white round a dark section, so the page still stands out as a card
+  const onDark = useHeaderOnDark();
   return (
     <motion.div
       aria-hidden
@@ -27,7 +30,7 @@ export default function MenuFrame({ open }: MenuFrameProps) {
         borderTopRightRadius: open ? 24 : 0,
       }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="pointer-events-none fixed z-[39]"
+      className={`pointer-events-none fixed z-[39] ${onDark ? "menu-on-dark" : ""}`}
       style={{ boxShadow: "0 0 0 200vmax var(--stage-frame)" }}
     />
   );

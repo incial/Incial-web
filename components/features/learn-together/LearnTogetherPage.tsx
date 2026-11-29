@@ -1,74 +1,42 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { motion } from "framer-motion";
 import { Footer, Header, MenuFrame } from "@/components/layout";
 import { LT_COLORS } from "./content";
-import { useSmoothScroll } from "./useSmoothScroll";
 import HeroSection from "./HeroSection";
-import CuriositySection from "./CuriositySection";
-import ExploreSection from "./ExploreSection";
-import BuildingSection from "./BuildingSection";
+import SessionSection from "./SessionSection";
+import TracksSection from "./TracksSection";
 import JourneySection from "./JourneySection";
 import ApproachSection from "./ApproachSection";
-import ReadySection from "./ReadySection";
-import EventsSection from "./EventsSection";
-import GalleryColumns from "./GalleryColumns";
-import StatsSection from "./StatsSection";
-import TestimonialsSection from "./TestimonialsSection";
-import CommunitySection from "./CommunitySection";
+import ProofSection from "./ProofSection";
+import GallerySection from "./GallerySection";
+import VoicesSection from "./VoicesSection";
+import ClosingSection from "./ClosingSection";
 import { useLearnTogetherContent } from "./useLearnTogetherContent";
 
+/** The open menu and the surround round the page take black, as on the rest of the site. */
+const MENU_TONE = {
+  "--stage-menu-bg": "#000000",
+  "--stage-menu-ink": LT_COLORS.lime,
+  "--stage-frame": "#000000",
+} as CSSProperties;
+
 /**
- * LearnTogether: a playful, colourful page on warm paper, unlike the black-and-white pages, but
- * with the site's header and menu, type, hairline boxes and buttons. Every section animates with
- * GSAP ScrollTrigger on top of Lenis smooth scrolling; the same layout serves phones (pinned and
- * sideways effects turn into simple reveals there).
+ * LearnTogether: one editorial page on warm paper, in the site's type and spacing, with the
+ * illustrated crew as its one playful note. The fixed story (tracks, journey, approach) is in
+ * content.ts; the admin-edited parts (session, numbers, events, photos, quotes, community link)
+ * appear once loaded and only when they have entries. One layout serves every screen size.
  */
 export default function LearnTogetherPage() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const lenisRef = useSmoothScroll();
-  // jumps the page to a scroll position (the gallery's scrollbar), through Lenis when it runs
-  const scrollTo = useCallback(
-    (y: number) => {
-      const lenis = lenisRef.current;
-      if (lenis) {
-        // sections that loaded after Lenis started change the page height: measure again first
-        lenis.resize();
-        lenis.scrollTo(y, { immediate: true, force: true });
-      }
-      else window.scrollTo(0, y);
-    },
-    [lenisRef],
-  );
-  // the admin-edited parts (events, gallery, testimonials, numbers, community); each shows once it has entries
   const content = useLearnTogetherContent();
-
-  // every character on the page looks toward the pointer: its position (-1..1 on each axis)
-  // goes into two CSS variables the pupils read, once per frame at most
-  useEffect(() => {
-    const root = document.documentElement;
-    let frame = 0;
-    const onMove = (event: PointerEvent) => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        root.style.setProperty("--lt-look-x", ((event.clientX / window.innerWidth) * 2 - 1).toFixed(3));
-        root.style.setProperty("--lt-look-y", ((event.clientY / window.innerHeight) * 2 - 1).toFixed(3));
-      });
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      cancelAnimationFrame(frame);
-      root.style.removeProperty("--lt-look-x");
-      root.style.removeProperty("--lt-look-y");
-    };
-  }, []);
+  const session = content?.session;
+  const showSession = Boolean(session && session.enabled !== false && session.title && session.url);
 
   return (
-    <div className="relative min-h-screen bg-black">
-      <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((open) => !open)} blend />
+    <div className="relative min-h-screen bg-black" style={MENU_TONE}>
+      <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((open) => !open)} />
       <MenuFrame open={menuOpen} />
 
       <motion.div
@@ -80,17 +48,14 @@ export default function LearnTogetherPage() {
       >
         <main>
           <HeroSection />
-          <CuriositySection />
-          <ExploreSection />
-          <BuildingSection />
+          {showSession && session && <SessionSection session={session} />}
+          <TracksSection />
           <JourneySection />
           <ApproachSection />
-          {content && content.stats.length > 0 && <StatsSection stats={content.stats} />}
-          {content && content.events.length > 0 && <EventsSection events={content.events} />}
-          {content && content.gallery.length > 0 && <GalleryColumns photos={content.gallery} onScrollTo={scrollTo} />}
-          {content && content.testimonials.length > 0 && <TestimonialsSection items={content.testimonials} layout={content.testimonialLayout} />}
-          {content && content.community.title && <CommunitySection community={content.community} />}
-          <ReadySection />
+          {content && <ProofSection stats={content.stats} events={content.events} />}
+          {content && content.gallery.length > 0 && <GallerySection photos={content.gallery} />}
+          {content && content.testimonials.length > 0 && <VoicesSection items={content.testimonials} />}
+          <ClosingSection community={content?.community ?? null} />
         </main>
 
         <div className="bg-black pb-4 pt-8 text-white">

@@ -1,0 +1,185 @@
+{
+  "letteringPhotos": [
+    {
+      "id": "agency",
+      "src": "/images/services/service-agency.jpg",
+      "position": "50% 38%"
+    },
+    {
+      "id": "ux",
+      "src": "/images/services/service-ux.jpg",
+      "position": "center"
+    },
+    {
+      "id": "monitor",
+      "src": "/images/services/service-monitor.jpg",
+      "position": "50% 42%"
+    },
+    {
+      "id": "film",
+      "src": "/images/services/service-film.jpg",
+      "position": "62% 42%"
+    },
+    {
+      "id": "web",
+      "src": "/images/services/service-web.jpg",
+      "position": "center"
+    },
+    {
+      "id": "mobile",
+      "src": "/images/services/service-mobile.jpg",
+      "position": "center"
+    },
+    {
+      "id": "analytics",
+      "src": "/images/services/service-analytics.jpg",
+      "position": "center"
+    },
+    {
+      "id": "strategy",
+      "src": "/images/services/service-strategy.jpg",
+      "position": "50% 35%"
+    }
+  ],
+  "pillars": [
+    {
+      "slug": "technology",
+      "title": "We build.",
+      "summary": "Websites, apps and software that load fast, scale with you and are easy for your team to run.",
+      "imageSrc": "/images/services/service-monitor.jpg",
+      "imageAlt": "Software engineering workstation",
+      "videoSrc": "/videos/services/technology-laptop.mp4",
+      "position": "50% 42%",
+      "work": [
+        {
+          "slug": "homescapes",
+          "client": "Homescapes",
+          "scope": "Shopify D2C store"
+        },
+        {
+          "slug": "blaupunkt",
+          "client": "Blaupunkt EV",
+          "scope": "Web design & development"
+        },
+        {
+          "slug": "internhub",
+          "client": "InternHub",
+          "scope": "Product build"
+        }
+      ]
+    },
+    {
+      "slug": "branding",
+      "title": "We brand.",
+      "summary": "Identities, logos and interfaces that make people notice you, remember you and trust you.",
+      "imageSrc": "/images/services/service-ux.jpg",
+      "imageAlt": "Brand and UI/UX wireframing workspace",
+      "videoSrc": "/videos/services/branding.mp4",
+      "position": "center",
+      "work": [
+        {
+          "slug": "datalabs",
+          "client": "DataLabs",
+          "scope": "AI brand identity"
+        },
+        {
+          "slug": "homescapes",
+          "client": "Homescapes",
+          "scope": "Visual identity"
+        }
+      ]
+    },
+    {
+      "slug": "marketing",
+      "title": "We market.",
+      "summary": "Social, search and paid campaigns that bring the right people to you, again and again.",
+      "imageSrc": "/images/services/service-analytics.jpg",
+      "imageAlt": "Digital marketing and performance analytics",
+      "videoSrc": "/videos/services/marketing.mp4",
+      "position": "center",
+      "work": [
+        {
+          "slug": "funfee",
+          "client": "Funfee",
+          "scope": "Social media & launch"
+        },
+        {
+          "slug": "livelong-wealth",
+          "client": "Livelong Wealth",
+          "scope": "Financial services marketing"
+        }
+      ]
+    },
+    {
+      "slug": "media",
+      "title": "We create.",
+      "summary": "Ad films, reels, VFX and photography that stop the scroll and tell your story.",
+      "imageSrc": "/images/services/service-film.jpg",
+      "imageAlt": "Media and film production set",
+      "videoSrc": "/videos/services/media.mp4",
+      "position": "62% 42%",
+      "work": [
+        {
+          "slug": "funfee",
+          "client": "Funfee",
+          "scope": "Launch reels"
+        },
+        {
+          "slug": "blaupunkt",
+          "client": "Blaupunkt EV",
+          "scope": "Product visuals"
+        }
+      ]
+    }
+  ],
+  "stories": [
+    {
+      "id": "homescapes",
+      "slug": "homescapes",
+      "client": "Homescapes",
+      "scope": "E-commerce & Identity",
+      "badge": "Case study",
+      "metric": "Offline to D2C Shopify launch",
+      "imageSrc": "/images/case1.webp",
+      "videoSrc": "/videos/cases/homescapes.mp4",
+      "logoSrc": "/clients/homescapes.png",
+      "position": "center"
+    },
+    {
+      "id": "funfee",
+      "slug": "funfee",
+      "client": "Funfee",
+      "scope": "Social Media & Launch",
+      "badge": "Brand launch",
+      "metric": "4.6M+ views · 18k followers",
+      "imageSrc": "/images/services/service-film.jpg",
+      "videoSrc": "/videos/cases/funfee.mp4",
+      "logoSrc": "/clients/funfee.png",
+      "position": "60% 35%"
+    },
+    {
+      "id": "datalabs",
+      "slug": "datalabs",
+      "client": "DataLabs",
+      "scope": "AI Brand Identity",
+      "badge": "Brand system",
+      "metric": "Global U.S. AI positioning",
+      "imageSrc": "/images/services/service-monitor.jpg",
+      "videoSrc": "/videos/cases/datalabs.mp4",
+      "logoSrc": "/clients/Datalabs.png",
+      "position": "50% 38%"
+    },
+    {
+      "id": "blaupunkt",
+      "slug": "blaupunkt",
+      "client": "Blaupunkt EV",
+      "scope": "Web Design & Dev",
+      "badge": "Enterprise web",
+      "metric": "EV digital flagship",
+      "imageSrc": "/images/services/service-web.jpg",
+      "videoSrc": "/videos/cases/blaupunkt.mp4",
+      "logoSrc": "/clients/blaupunkt.png",
+      "position": "center"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import { EmptyState, LoadingState, PageHeader } from "@/components/admin/ui";
 import MediaGrid from "@/components/admin/media/MediaGrid";
 import MediaDetails from "@/components/admin/media/MediaDetails";
 import { FOLDERS, folderLabel, formatSize, useMediaLibrary, type MediaFile } from "@/components/admin/media/useMediaLibrary";
+import { STORAGE_FOLDERS } from "@/lib/storageFolders";
 
 type UseFilter = "all" | "used" | "unused";
 const ALL = "__all__";
@@ -23,7 +24,7 @@ export default function MediaLibraryPage() {
   const { files, source, error, refresh, upload, replace, remove } = useMediaLibrary();
   const inputRef = useRef<HTMLInputElement>(null);
   const [folder, setFolder] = useState<string>(ALL);
-  const [uploadFolder, setUploadFolder] = useState<string>("uploads");
+  const [uploadFolder, setUploadFolder] = useState<string>(STORAGE_FOLDERS.shared.uploads);
   const [filter, setFilter] = useState<UseFilter>("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<MediaFile | null>(null);

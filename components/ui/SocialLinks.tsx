@@ -5,17 +5,20 @@ import {
   FaInstagram,
   FaFacebookF,
   FaWhatsapp,
+  FaYoutube,
 } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 
-import { socialLinks } from "@/lib/constants";
+import type { SocialPlatform } from "@/lib/dataLoader";
+import { useSiteContent } from "@/lib/useSiteContent";
 
-const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+const iconMap: Record<SocialPlatform, React.ComponentType<{ className?: string }>> = {
   LinkedIn: FaLinkedinIn,
   Instagram: FaInstagram,
   Facebook: FaFacebookF,
   WhatsApp: FaWhatsapp,
   X: FaXTwitter,
+  YouTube: FaYoutube,
 };
 
 interface SocialLinksProps {
@@ -25,16 +28,18 @@ interface SocialLinksProps {
 export default function SocialLinks({
   className = "text-stage-ink/80 hover:text-stage-ink",
 }: SocialLinksProps) {
+  // the links edited at /admin/site (the built-in ones until they load)
+  const { social } = useSiteContent();
   return (
     <div className="flex items-center gap-4">
-      {socialLinks.map(({ label, href }) => {
-        const Icon = iconMap[label];
+      {social.map(({ platform, url }, index) => {
+        const Icon = iconMap[platform];
         if (!Icon) return null;
         return (
           <a
-            key={label}
-            href={href}
-            aria-label={label}
+            key={`${platform}-${index}`}
+            href={url}
+            aria-label={platform}
             className={`transition-colors ${className}`}
             target="_blank"
             rel="noopener noreferrer"

@@ -2,76 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Button, Chip, Label, ListBox, Select } from "@heroui/react";
-import { ArrowLeft, ArrowRight, MapPin, Plus, Trash2 } from "lucide-react";
+import { Button } from "@heroui/react";
+import { ArrowLeft, ArrowRight, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { apiGetSection, apiSaveSection } from "@/lib/adminApi";
-import type { Client, ClientLocation, ClientsData, Testimonial } from "@/lib/dataLoader";
-import { LOCATION_PRESETS } from "@/lib/clientLocations";
+import type { Client, ClientsData, Testimonial } from "@/lib/dataLoader";
 import ImageUpload from "@/components/admin/ImageUpload";
+import { STORAGE_FOLDERS } from "@/lib/storageFolders";
 import SectionVisibilityToggle from "@/components/admin/SectionVisibilityToggle";
 import { EditDrawer, EmptyState, LoadingState, PageHeader, Panel, SaveButton, TextAreaInput, TextInput } from "@/components/admin/ui";
-
-const NO_LOCATION = "__none__";
-const CUSTOM_LOCATION = "__custom__";
-
-/** Where a client is based: a city from the list, or custom coordinates. Drives the world map on the home page. */
-function LocationField({ location, onChange }: { location: ClientLocation | undefined; onChange: (location: ClientLocation | undefined) => void }) {
-  const preset = LOCATION_PRESETS.find((candidate) => candidate.label === location?.label);
-  const [isCustom, setIsCustom] = useState(Boolean(location && !preset));
-  const selected = isCustom ? CUSTOM_LOCATION : (preset?.label ?? NO_LOCATION);
-
-  function choose(key: string) {
-    if (key === CUSTOM_LOCATION) {
-      setIsCustom(true);
-      return;
-    }
-    setIsCustom(false);
-    onChange(key === NO_LOCATION ? undefined : LOCATION_PRESETS.find((candidate) => candidate.label === key));
-  }
-
-  function setField(field: keyof ClientLocation, raw: string) {
-    const base: ClientLocation = location ?? { label: "", lat: 0, lng: 0 };
-    onChange({ ...base, [field]: field === "label" ? raw : Number(raw) });
-  }
-
-  return (
-    <div className="flex flex-col gap-3">
-      <Select selectedKey={selected} onSelectionChange={(key) => choose(String(key))} className="w-full">
-        <Label>Location on the world map</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        <Select.Popover>
-          <ListBox>
-            <ListBox.Item id={NO_LOCATION} textValue="No location">
-              No location
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-            {LOCATION_PRESETS.map((candidate) => (
-              <ListBox.Item key={candidate.label} id={candidate.label} textValue={candidate.label}>
-                {candidate.label}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-            <ListBox.Item id={CUSTOM_LOCATION} textValue="Custom coordinates">
-              Custom coordinates…
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          </ListBox>
-        </Select.Popover>
-      </Select>
-      {isCustom && (
-        <div className="grid grid-cols-3 gap-3">
-          <TextInput label="City" value={location?.label ?? ""} onChange={(value) => setField("label", value)} />
-          <TextInput label="Latitude" type="number" value={String(location?.lat ?? "")} onChange={(value) => setField("lat", value)} />
-          <TextInput label="Longitude" type="number" value={String(location?.lng ?? "")} onChange={(value) => setField("lng", value)} />
-        </div>
-      )}
-    </div>
-  );
-}
+import { HomePageTabs } from "@/components/admin/PageTabs";
 
 export default function AdminClientsPage() {
   const [data, setData] = useState<ClientsData | null>(null);
@@ -94,9 +34,7 @@ export default function AdminClientsPage() {
     setData((current) => {
       if (!current) return current;
       const clients = [...current.clients];
-      const next = { ...clients[index], ...patch };
-      if (!next.location) delete next.location;
-      clients[index] = next;
+      clients[index] = { ...clients[index], ...patch };
       return { ...current, clients };
     });
   }
@@ -152,8 +90,9 @@ export default function AdminClientsPage() {
   return (
     <div>
       <PageHeader
+        nav={<HomePageTabs />}
         title="Clients"
-        description="The logos on the home page, where each sits on the world map, and the testimonials."
+        description="The logos on the home page and the testimonials. The world map’s pins are placed under Global presence."
         visibility={<SectionVisibilityToggle sectionId="client" label="Show section" />}
         secondary={
           <Button variant="secondary" onPress={addClient}>
@@ -191,14 +130,6 @@ export default function AdminClientsPage() {
                   </span>
                   <span className="px-1 pb-1">
                     <span className="block truncate text-sm font-medium text-foreground">{client.name || "Untitled"}</span>
-                    {client.location ? (
-                      <Chip size="sm" variant="soft" color="accent" className="mt-1">
-                        <MapPin size={11} />
-                        {client.location.label.split(",")[0]}
-                      </Chip>
-                    ) : (
-                      <span className="mt-1 block text-xs text-muted">Not on the map</span>
-                    )}
                   </span>
                 </button>
               ))}
@@ -258,8 +189,7 @@ export default function AdminClientsPage() {
         {active && editing !== null && (
           <>
             <TextInput label="Name" value={active.name} onChange={(value) => updateClient(editing, { name: value })} placeholder="Client name" />
-            <ImageUpload label="Logo" value={active.src} onChange={(value) => updateClient(editing, { src: value })} folder="clients" />
-            <LocationField key={active.id} location={active.location} onChange={(location) => updateClient(editing, { location })} />
+            <ImageUpload label="Logo" value={active.src} onChange={(value) => updateClient(editing, { src: value })} folder={STORAGE_FOLDERS.shared.clientLogos} />
             <div className="flex items-center gap-2">
               <Button size="sm" variant="secondary" isDisabled={editing === 0} onPress={() => moveClient(editing, -1)}>
                 <ArrowLeft size={14} />

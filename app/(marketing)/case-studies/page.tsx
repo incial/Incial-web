@@ -7,7 +7,6 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 // Predefined banner used until one is uploaded in the admin panel.
-const DEFAULT_BANNER = "/images/case1.webp";
 
 export const metadata: Metadata = {
   title: "Case Studies",
@@ -24,7 +23,6 @@ export default async function CaseStudiesPage() {
   return (
     <CaseStudiesClient
       caseStudies={caseStudies}
-      heroBanner={data.heroBanner || DEFAULT_BANNER}
     />
   );
 }

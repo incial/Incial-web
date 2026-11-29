@@ -1,6 +1,6 @@
 # AGENTS.md — Engineering Guidelines & Guardrails for `incial-web`
 
-This file defines mandatory operating guardrails and senior-engineering standards for AI coding agents, sub-agents, and contributors working in `incial-web`. Follow these rules alongside [`docs/architecture.md`](docs/architecture.md), [`docs/development.md`](docs/development.md), [`docs/deployment.md`](docs/deployment.md), [`docs/admin-panel.md`](docs/admin-panel.md), and [`docs/performance.md`](docs/performance.md).
+This file defines mandatory operating guardrails and senior-engineering standards for AI coding agents, sub-agents, and contributors working in `incial-web`. Follow these rules alongside [`docs/architecture.md`](docs/architecture.md), [`docs/development.md`](docs/development.md), [`docs/deployment.md`](docs/deployment.md), [`docs/admin-panel.md`](docs/admin-panel.md), and [`docs/performance.md`](docs/performance.md), and, for any home page UI work, the design system in [`docs/design.md`](docs/design.md).
 
 ---
 

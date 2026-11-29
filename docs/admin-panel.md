@@ -9,21 +9,32 @@
 
 ## Content model
 
-Each admin page edits one JSON file in `data/`:
+The admin is laid out like the website: the sidebar's **Pages** group has one entry per page, and
+**Across the site** holds what several pages share. Each admin screen edits one section of the
+content store (the database, with `data/<section>.json` as the seed and fallback):
 
-| Section | File | Admin page |
+| Website page | Admin screen | Section |
 | --- | --- | --- |
-| About (story, team, awards) | `about.json` | `/admin/about` |
-| Clients and testimonials | `clients.json` | `/admin/clients` |
-| Trust statistics | `trust.json` | `/admin/trust` |
-| Blog posts | `blogs.json` | `/admin/blogs` |
-| Case studies | `casestudies.json` | `/admin/casestudies` |
-| Products | `products.json` | `/admin/products` |
-| Services (page copy) | `services.json` | `/admin/services` |
-| Section on/off switches | `sections.json` | `/admin/settings` |
+| Home: lettering photos, service cards, case story cards | `/admin/home` (Home page → Pictures & services) | `home` |
+| Home: client logos, map, testimonials | `/admin/clients` (Home page → Clients & testimonials) | `clients` |
+| Home: global presence stats | `/admin/trust` (Home page → Global presence) | `trust` |
+| Service pages (`/services/<pillar>`): picture, video, title, summary, case links | `/admin/home#services` | `home` |
+| About | `/admin/about` | `about` |
+| Products | `/admin/products` | `products` |
+| Case studies | `/admin/casestudies` | `casestudies` |
+| Blog | `/admin/blogs` | `blogs` |
+| Careers: open roles (with apply links), perks | `/admin/careers` | `careers` |
+| LearnTogether: current session, events (with a show/hide switch), gallery, testimonials | `/admin/learntogether` | `learntogether` |
+| Every page: contact details, careers email, social links | `/admin/site` (Contact & links) | `site` |
+| Every page: section on/off switches | `/admin/settings` | `sections` |
 
-The `Service` cards on `/services` come from the database through server actions
-(`lib/actions/service.actions.ts`), not from JSON.
+`home`, `site` and `careers` start from the built-in content in `lib/siteContent.ts` (which
+`data/home.json`, `data/site.json` and `data/careers.json` mirror); an empty field or list shows the
+built-in version. They are checked by `lib/siteContentValidation.ts` before saving. Deleting an
+entry in a list asks for confirmation and saves straight away.
+
+`scripts/learntogether-demo-event.mjs` adds, hides (`--disable`) or shows (`--enable`) a demo
+LearnTogether event directly in the database; it only reports what it would do until `--apply`.
 
 ### Images
 

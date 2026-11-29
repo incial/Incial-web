@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { GridFrameAround } from "@/components/ui/GridFrame";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -41,7 +42,10 @@ function FloatChip({ children, delay }: { children: ReactNode; delay: number }) 
  */
 export default function ProductsOutro() {
   return (
-    <section className="relative flex min-h-[78dvh] w-full flex-col items-center justify-center px-6 text-center text-[#151716]">
+    <section className="relative flex min-h-[78dvh] w-full flex-col items-center justify-center overflow-x-clip px-5 text-center text-[#151716] md:px-16 lg:px-20">
+      {/* the home page's grid frame: hairlines round the words, a "+" at each corner, ends faded */}
+      <div className="relative isolate mx-auto flex w-full max-w-[1280px] flex-col items-center py-[clamp(2.5rem,6vw,4.5rem)]">
+        <GridFrameAround padX="1.5rem" padY="2.25rem" />
       <motion.h2
         variants={HEADING}
         initial="hidden"
@@ -67,6 +71,7 @@ export default function ProductsOutro() {
       >
         WorkHub and StockFlow are just the beginning. More simple, practical products are coming soon.
       </motion.p>
+      </div>
     </section>
   );
 }

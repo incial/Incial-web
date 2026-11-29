@@ -3,6 +3,7 @@ import { validateAdminAuth } from "@/lib/adminAuth";
 import { revalidatePath } from "next/cache";
 import { CONTENT_KEYS, readContent, writeContent, type ContentKey } from "@/lib/contentStore";
 import { validateLearnTogetherData } from "@/lib/learnTogetherValidation";
+import { validateCareersContent, validateHomeContent, validateSiteContent } from "@/lib/siteContentValidation";
 
 export const dynamic = "force-dynamic";
 
@@ -256,12 +257,16 @@ function validateBlogsData(input: unknown): {
   };
 }
 
+/** How many places the world map can show. */
+const MAX_MAP_LOCATIONS = 60;
+
 function validateTrustData(input: unknown): {
   data: {
     eyebrow: string;
     title: string;
     subtitle: string;
     stats: Array<{ id: string; value: string; label: string }>;
+    locations?: Array<{ id: string; label: string; lat: number; lng: number }>;
   } | null;
   errors: ValidationError[];
 } {
@@ -299,17 +304,61 @@ function validateTrustData(input: unknown): {
     return { id, value, label };
   });
 
+  // the map's pins: optional (older saves have none), each a name and real coordinates
+  let locations: Array<{ id: string; label: string; lat: number; lng: number }> | undefined;
+  if (body.locations !== undefined) {
+    if (!Array.isArray(body.locations)) {
+      errors.push({ path: "locations", message: "locations must be an array." });
+    } else {
+      if (body.locations.length > MAX_MAP_LOCATIONS) {
+        errors.push({ path: "locations", message: `At most ${MAX_MAP_LOCATIONS} places can be pinned.` });
+      }
+      locations = body.locations.slice(0, MAX_MAP_LOCATIONS).map((item, index) => {
+        const obj = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+        const id = typeof obj.id === "string" && obj.id.trim() ? obj.id.trim().slice(0, 64) : String(index + 1);
+        const label = (typeof obj.label === "string" ? obj.label.trim() : "").slice(0, 80) || "Pinned location";
+        const lat = Number(obj.lat);
+        const lng = Number(obj.lng);
+        if (!Number.isFinite(lat) || lat < -90 || lat > 90) errors.push({ path: `locations[${index}].lat`, message: "Latitude must be between -90 and 90." });
+        if (!Number.isFinite(lng) || lng < -180 || lng > 180) errors.push({ path: `locations[${index}].lng`, message: "Longitude must be between -180 and 180." });
+        return { id, label, lat, lng };
+      });
+    }
+  }
+
   if (errors.length > 0) {
     return { data: null, errors };
   }
 
   return {
-    data: { eyebrow, title, subtitle, stats },
+    data: locations ? { eyebrow, title, subtitle, stats, locations } : { eyebrow, title, subtitle, stats },
     errors,
   };
 }
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024; // 2 MB
+
+/**
+ * The request body as text, read piece by piece and given up (null) as soon as it passes `limit`
+ * bytes, so an oversized upload is never held in memory whole.
+ */
+async function readBodyCapped(req: NextRequest, limit: number): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
 
 export async function GET(
   req: NextRequest,
@@ -399,8 +448,20 @@ export async function PUT(
     return NextResponse.json({ error: "Payload too large" }, { status: 413 });
   }
 
+  // the declared length can be missing or wrong (a chunked request), so the body is read with a cap
+  // and abandoned as soon as it passes the limit, before anything is parsed
+  const raw = await readBodyCapped(req, MAX_BODY_BYTES);
+  if (raw === null) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+  let body: unknown;
   try {
-    const body = await req.json();
+    body = JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ error: "Body must be valid JSON." }, { status: 400 });
+  }
+
+  try {
     if (!body || typeof body !== "object") {
       return NextResponse.json(
         { error: "Body must be a JSON object or array." },
@@ -431,6 +492,15 @@ export async function PUT(
       payload = data;
     }
 
+    if (section === "site" || section === "home" || section === "careers") {
+      const { data, errors } =
+        section === "site" ? validateSiteContent(body) : section === "home" ? validateHomeContent(body) : validateCareersContent(body);
+      if (errors.length > 0 || !data) {
+        return NextResponse.json({ error: "Validation failed", details: errors }, { status: 400 });
+      }
+      payload = data;
+    }
+
     if (section === "trust") {
       const { data, errors } = validateTrustData(body);
       if (errors.length > 0 || !data) {
@@ -439,7 +509,7 @@ export async function PUT(
       payload = data;
     }
 
-    if (section === "about" || section === "learntogether") {
+    if (section === "about" || section === "learntogether" || section === "home") {
       const bad = findNonPersistentImages(payload);
       if (bad.length > 0) {
         return NextResponse.json(
@@ -473,6 +543,13 @@ export async function PUT(
       revalidatePath("/products");
     } else if (section === "learntogether") {
       revalidatePath("/learn-together");
+    } else if (section === "site") {
+      // contact details and social links appear in the header, menu and footer of every page
+      revalidatePath("/", "layout");
+    } else if (section === "home") {
+      revalidatePath("/services/[pillar]", "page");
+    } else if (section === "careers") {
+      revalidatePath("/careers");
     }
     revalidatePath("/");
 

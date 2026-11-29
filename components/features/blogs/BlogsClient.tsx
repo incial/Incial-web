@@ -9,29 +9,20 @@ import ShaderHero from "@/components/ui/ShaderHero";
 import StretchHeading from "@/components/features/products/StretchHeading";
 import BlogRow, { MobilePost } from "@/components/features/blogs/BlogRow";
 import type { BlogPost } from "@/lib/dataLoader";
-import { useDevice } from "@/hooks";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
-import { MobileLayout } from "@/components/mobile";
 
 interface BlogsClientProps {
-  heroBanner?: string;
   popularPosts: BlogPost[];
   newestPosts: BlogPost[];
 }
 
 export default function BlogsClient({
-  heroBanner,
   popularPosts,
   newestPosts,
 }: BlogsClientProps) {
-  const { isMobile, isLoading: isDeviceLoading } = useDevice();
   const [menuOpen, setMenuOpen] = useState(false);
   const sectionsConfig = useSectionsConfig();
   const isDisabled = sectionsConfig["blogs"] === false;
-
-  if (isDeviceLoading) {
-    return <div className="min-h-screen w-full bg-black" />;
-  }
 
   // ── Disabled state ────────────────────────────────────────────────────────
   const disabledContent = (
@@ -54,40 +45,61 @@ export default function BlogsClient({
     { id: "blog-newest", label: "Newest", posts: newestOnly },
   ].filter((group) => sectionsConfig[group.id] !== false && group.posts.length > 0);
 
+  // One page for every screen size, rendered on the server so search engines read the posts: a
+  // single hero (one H1), then the full rows on wider screens and the simpler phone list on phones,
+  // chosen by CSS so nothing swaps or jumps after the page loads.
   const pageBody = (
     <>
       <ShaderHero
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Blogs" }]}
-        title={<StretchHeading emphasis="Blogs" baseWeight={700} emphasisGrow={1.15} />}
+        title={<StretchHeading emphasis="Blogs" baseWeight={700} stretch={false} />}
         titleClassName="text-5xl italic md:text-8xl"
         tagline="Sharp ideas, practical playbooks, and stories from the teams building standout digital experiences."
-        image={heroBanner}
-        imageOpacity={0.1}
         scrollTargetId="blog-list"
         compact
       />
 
-      <main id="blog-list" className="mx-auto max-w-[1431px] scroll-mt-4 px-5 pb-28 pt-24 sm:px-8 lg:px-12">
-        {groups.map((group, groupIndex) => (
-          <section key={group.id} className={groupIndex > 0 ? "mt-28" : ""}>
-            <motion.h2
-              initial={{ opacity: 0, x: -16 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5 }}
-              className="mb-12 inline-flex items-center gap-4 text-2xl font-normal tracking-[-0.02em] text-[#151716] md:text-3xl"
-            >
-              <span className="h-px w-10 bg-black/30" />
-              {group.label}
-            </motion.h2>
-            {/* the lines run the full width of the page, like the grid on the case studies */}
-            <div className="-mx-5 sm:-mx-8 lg:-mx-12">
-              {group.posts.map((post, i) => (
-                <BlogRow key={post.id} post={post} priority={groupIndex === 0 && i === 0} last={i === group.posts.length - 1} />
-              ))}
-            </div>
-          </section>
-        ))}
+      <main id="blog-list" className="mx-auto max-w-[1431px] scroll-mt-4 px-5 pb-16 pt-14 sm:px-8 md:pb-28 md:pt-24 lg:px-12">
+        {/* wider screens: full-width rows */}
+        <div className="hidden md:block">
+          {groups.map((group, groupIndex) => (
+            <section key={group.id} aria-label={group.label} className={groupIndex > 0 ? "mt-28" : ""}>
+              <motion.h2
+                initial={{ opacity: 0, x: -16 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5 }}
+                className="mb-12 inline-flex items-center gap-4 text-2xl font-normal tracking-[-0.02em] text-[#151716] md:text-3xl"
+              >
+                <span className="h-px w-10 bg-black/30" />
+                {group.label}
+              </motion.h2>
+              {/* the lines run the full width of the page, like the grid on the case studies */}
+              <div className="-mx-5 sm:-mx-8 lg:-mx-12">
+                {group.posts.map((post, i) => (
+                  <BlogRow key={post.id} post={post} priority={groupIndex === 0 && i === 0} last={i === group.posts.length - 1} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+
+        {/* phones: a simpler stacked list */}
+        <div className="md:hidden">
+          {groups.map((group, groupIndex) => (
+            <section key={group.id} aria-label={group.label} className={groupIndex > 0 ? "mt-16" : ""}>
+              <h2 className="mb-8 inline-flex items-center gap-3 text-2xl font-normal tracking-[-0.02em]">
+                <span className="h-px w-8 bg-black/30" />
+                {group.label}
+              </h2>
+              <div className="flex flex-col gap-12">
+                {group.posts.map((post, i) => (
+                  <MobilePost key={post.id} post={post} priority={false} last={i === group.posts.length - 1} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       </main>
 
       <div className="rounded-t-[2rem] bg-black pb-4 pt-8 text-white">
@@ -98,47 +110,8 @@ export default function BlogsClient({
     </>
   );
 
-  // ── Mobile page body ───
-  const mobilePageBody = (
-    <div className="relative min-h-screen bg-[#f7f9f8] text-[#151716]">
-      <ShaderHero
-        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Blogs" }]}
-        title={<StretchHeading emphasis="Blogs" baseWeight={700} emphasisGrow={1.1} />}
-        titleClassName="text-5xl italic"
-        tagline="Sharp ideas, practical playbooks, and stories from the teams building standout digital experiences."
-        image={heroBanner}
-        imageOpacity={0.1}
-        scrollTargetId="blog-list-mobile"
-        compact
-      />
-
-      <main id="blog-list-mobile" className="px-5 pb-16 pt-14">
-        {groups.map((group, groupIndex) => (
-          <section key={group.id} className={groupIndex > 0 ? "mt-16" : ""}>
-            <h2 className="mb-8 inline-flex items-center gap-3 text-2xl font-normal tracking-[-0.02em]">
-              <span className="h-px w-8 bg-black/30" />
-              {group.label}
-            </h2>
-            <div className="flex flex-col gap-12">
-              {group.posts.map((post, i) => (
-                <MobilePost key={post.id} post={post} priority={groupIndex === 0 && i === 0} last={i === group.posts.length - 1} />
-              ))}
-            </div>
-          </section>
-        ))}
-      </main>
-
-      <div className="rounded-t-[2rem] bg-black px-5 pb-4 pt-8 text-white">
-        <Footer />
-      </div>
-    </div>
-  );
-
   // ── Disabled routing ──────────────────────────────────────────────────────
   if (isDisabled) {
-    if (isMobile) {
-      return <MobileLayout>{disabledContent}</MobileLayout>;
-    }
     return (
       <div className="relative min-h-screen bg-white">
         <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} />
@@ -147,15 +120,11 @@ export default function BlogsClient({
     );
   }
 
-  // ── Mobile render ─────────────────────────────────────────────────────────
-  if (isMobile) {
-    return <MobileLayout>{mobilePageBody}</MobileLayout>;
-  }
-
-  // ── Desktop render ────────────────────────────────────────────
+  // ── Page render: one shell for every screen size (the shared header, the page scrolling as a
+  // whole); phones get their own simpler list inside it ─────────────────────────────────────────
   return (
     <div className="relative min-h-screen bg-white">
-      <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} blend />
+      <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} />
 
       <MenuFrame open={menuOpen} />
 

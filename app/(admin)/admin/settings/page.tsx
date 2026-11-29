@@ -89,10 +89,13 @@ export default function AdminSettingsPage() {
                     <p className="mt-0.5 text-xs text-muted">{section.id}</p>
                   </div>
                   <Switch isSelected={section.enabled} onChange={(value) => setEnabled(section.id, value)}>
-                    <Switch.Control>
-                      <Switch.Thumb />
-                    </Switch.Control>
-                    <Label className="sr-only">{section.label}</Label>
+                    {/* Switch.Content is the clickable part, so the track sits inside it */}
+                    <Switch.Content className="flex cursor-pointer items-center">
+                      <Switch.Control>
+                        <Switch.Thumb />
+                      </Switch.Control>
+                      <Label className="sr-only">{section.label}</Label>
+                    </Switch.Content>
                   </Switch>
                 </div>
               ))}

@@ -131,11 +131,25 @@ export interface Stat {
   label: string;
 }
 
+/** A pin on the Global Presence world map: a place, with no client attached. */
+export interface MapLocation {
+  id: string;
+  /** For the admin list only (the map on the site shows no names), for example "Dubai, UAE". */
+  label: string;
+  lat: number;
+  lng: number;
+}
+
 export interface TrustData {
   eyebrow?: string;
   title: string;
   subtitle?: string;
   stats: Stat[];
+  /**
+   * The map's pins, placed at /admin/trust. Until this list is first saved the map keeps showing the
+   * places set on individual clients (the older way), so existing pins never disappear.
+   */
+  locations?: MapLocation[];
 }
 
 export interface BlogPost {
@@ -254,6 +268,8 @@ export interface LearnTogetherEvent {
   location: string;
   summary: string;
   img: string;
+  /** Shown on the page unless switched off in the admin (older entries without it are shown). */
+  enabled: boolean;
 }
 
 export interface LearnTogetherTestimonial {
@@ -272,6 +288,25 @@ export interface LearnTogetherCommunity {
   url: string;
 }
 
+/**
+ * The session or event that is open for sign-ups right now. The page shows it (near the top) only
+ * when it has a title and a registration link; the button opens that link.
+ */
+export interface LearnTogetherSession {
+  title: string;
+  /** As it should read on the page, for example "Saturdays, from 12 July". */
+  date: string;
+  location: string;
+  text: string;
+  buttonLabel: string;
+  /** The registration page: a page on this site ("/...") or an https:// link (a form, for example). */
+  url: string;
+  /** An optional picture shown beside the details. */
+  img: string;
+  /** Shown on the page unless switched off in the admin (older saves without it are shown). */
+  enabled: boolean;
+}
+
 /** How the testimonials are shown: a group chat, two sliding rows, or one big quote at a time. */
 export type LearnTogetherTestimonialLayout = "chat" | "marquee" | "spotlight";
 
@@ -281,5 +316,111 @@ export interface LearnTogetherData {
   events: LearnTogetherEvent[];
   testimonials: LearnTogetherTestimonial[];
   community: LearnTogetherCommunity;
+  session: LearnTogetherSession;
   testimonialLayout: LearnTogetherTestimonialLayout;
+}
+
+// ── Site details (edited at /admin/site, read across the site) ──
+
+/** The networks the social links can point to (each has its own icon). */
+export type SocialPlatform = "LinkedIn" | "Instagram" | "Facebook" | "X" | "WhatsApp" | "YouTube";
+
+export interface SocialLink {
+  platform: SocialPlatform;
+  /** An https:// link to the profile or chat. */
+  url: string;
+}
+
+export interface SiteContact {
+  email: string;
+  /** As it should read, for example "+91 90745 49901"; the call link is made from its digits. */
+  phone: string;
+  /** A WhatsApp chat link, for example https://wa.me/919074549901. */
+  whatsapp: string;
+  location: string;
+}
+
+export interface SiteContent {
+  contact: SiteContact;
+  /** Where job applications go (the careers page). */
+  careersEmail: string;
+  /** The company page linked from the careers page. */
+  careersLinkedIn: string;
+  /** The icons in the header and menu, in order. */
+  social: SocialLink[];
+}
+
+// ── Home page media (edited at /admin/home) ──
+
+/** A photo the "Branding, Technology & Experiences" lettering rotates through. */
+export interface HomePhoto {
+  id: string;
+  src: string;
+  /** CSS object-position for the crop, for example "center" or "50% 38%". */
+  position: string;
+}
+
+/** A case study linked from a service pillar's page. */
+export interface HomePillarLink {
+  /** The case study's address under /case-studies/. */
+  slug: string;
+  client: string;
+  scope: string;
+}
+
+/** What the admin can change about one service pillar (its name and page address stay fixed). */
+export interface HomePillarContent {
+  slug: string;
+  title: string;
+  summary: string;
+  imageSrc: string;
+  imageAlt: string;
+  /** Looping clip on the open home card and the pillar page (MP4 or WebM). */
+  videoSrc: string;
+  position: string;
+  work: HomePillarLink[];
+}
+
+/** A case story card in the home page's testimonials section. */
+export interface HomeStory {
+  id: string;
+  /** The case study's address under /case-studies/. */
+  slug: string;
+  client: string;
+  scope: string;
+  badge: string;
+  metric: string;
+  imageSrc: string;
+  /** Optional looping clip played over the picture. */
+  videoSrc: string;
+  logoSrc: string;
+  position: string;
+}
+
+export interface HomeContent {
+  letteringPhotos: HomePhoto[];
+  pillars: HomePillarContent[];
+  stories: HomeStory[];
+}
+
+// ── Careers (edited at /admin/careers) ──
+
+/** An open position on the careers page. */
+export interface CareerRole {
+  id: string;
+  title: string;
+  department: string;
+  location: string;
+  /** For example "Full-time" or "Internship". */
+  type: string;
+  /** Where "Apply" leads: a form or job post (https://) or a page on this site; empty emails the careers address. */
+  applyUrl: string;
+  /** Shown on the page unless switched off. */
+  enabled: boolean;
+}
+
+export interface CareersContent {
+  roles: CareerRole[];
+  /** The "Life at Incial" perks, one line each. */
+  perks: string[];
 }

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { apiGetSection, apiSaveSection } from "@/lib/adminApi";
 import type { CaseStudiesData, CaseStudy } from "@/lib/dataLoader";
 import ImageUpload from "@/components/admin/ImageUpload";
+import { STORAGE_FOLDERS } from "@/lib/storageFolders";
 import ItemList from "@/components/admin/ItemList";
 import SectionVisibilityToggle from "@/components/admin/SectionVisibilityToggle";
 import {
@@ -115,7 +116,7 @@ export default function AdminCaseStudiesPage() {
       />
 
       <Panel title="Page banner" description="The header picture of the Case Studies page." className="mb-6">
-        <ImageUpload label="Banner" value={data.heroBanner || ""} onChange={(value) => setData({ ...data, heroBanner: value })} folder="images/case-studies" />
+        <ImageUpload label="Banner" value={data.heroBanner || ""} onChange={(value) => setData({ ...data, heroBanner: value })} folder={STORAGE_FOLDERS.caseStudies} />
       </Panel>
 
       {!active ? (
@@ -146,8 +147,8 @@ export default function AdminCaseStudiesPage() {
 
             <Panel title="Pictures" description="If one of the two main pictures is missing, the other is used.">
               <div className="grid gap-4 @2xl:grid-cols-2">
-                <ImageUpload label="Cover image (thumbnail)" value={active.coverImage || ""} onChange={(value) => update("coverImage", value)} folder="images/case-studies" />
-                <ImageUpload label="Hero image (banner)" value={active.heroImage || ""} onChange={(value) => update("heroImage", value)} folder="images/case-studies" />
+                <ImageUpload label="Cover image (thumbnail)" value={active.coverImage || ""} onChange={(value) => update("coverImage", value)} folder={STORAGE_FOLDERS.caseStudies} />
+                <ImageUpload label="Hero image (banner)" value={active.heroImage || ""} onChange={(value) => update("heroImage", value)} folder={STORAGE_FOLDERS.caseStudies} />
               </div>
               <div className="flex items-center justify-between">
                 <p className="text-sm font-medium text-foreground">Gallery</p>
@@ -159,7 +160,7 @@ export default function AdminCaseStudiesPage() {
               <div className="grid gap-4 @2xl:grid-cols-2">
                 {(active.images || []).map((url, index) => (
                   <div key={index} className="flex flex-col gap-2">
-                    <ImageUpload label={`Gallery ${index + 1}`} value={url} onChange={(value) => setGallery(index, value)} folder="images/case-studies" />
+                    <ImageUpload label={`Gallery ${index + 1}`} value={url} onChange={(value) => setGallery(index, value)} folder={STORAGE_FOLDERS.caseStudies} />
                     <Button size="sm" variant="danger-soft" className="w-fit" onPress={() => update("images", (active.images || []).filter((_, i) => i !== index))}>
                       <Trash2 size={13} />
                       Remove

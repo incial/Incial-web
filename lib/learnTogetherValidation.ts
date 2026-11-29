@@ -3,6 +3,7 @@ import type {
   LearnTogetherData,
   LearnTogetherEvent,
   LearnTogetherPhoto,
+  LearnTogetherSession,
   LearnTogetherTestimonial,
   Stat,
 } from "@/lib/dataLoader";
@@ -77,6 +78,14 @@ function list<T>(body: Fields, key: keyof typeof LIMITS, errors: Errors, read: (
   });
 }
 
+/** An on/off switch; missing means on, so entries saved before the switch existed stay shown. */
+function flag(fields: Fields, key: string, path: string, errors: Errors): boolean {
+  const raw = fields[key];
+  if (raw === undefined) return true;
+  if (typeof raw !== "boolean") errors.push({ path: `${path}.${key}`, message: `${key} must be true or false.` });
+  return raw !== false;
+}
+
 /** A page on this site ("/...", "#...") or an https:// link. */
 function isLinkUrl(value: string): boolean {
   if ((value.startsWith("/") && !value.startsWith("//")) || value.startsWith("#")) return true;
@@ -96,6 +105,22 @@ function community(body: Fields, errors: Errors): LearnTogetherCommunity {
     text: text(fields, "text", "community", MEDIUM, errors, false),
     buttonLabel: text(fields, "buttonLabel", "community", 40, errors, false),
     url,
+  };
+}
+
+function session(body: Fields, errors: Errors): LearnTogetherSession {
+  const fields = asObject(body.session) ?? {};
+  const url = text(fields, "url", "session", URL_MAX, errors, false);
+  if (url && !isLinkUrl(url)) errors.push({ path: "session.url", message: "Use a page on this site (/...) or an https:// link." });
+  return {
+    title: text(fields, "title", "session", SHORT, errors, false),
+    date: text(fields, "date", "session", 60, errors, false),
+    location: text(fields, "location", "session", 80, errors, false),
+    text: text(fields, "text", "session", MEDIUM, errors, false),
+    buttonLabel: text(fields, "buttonLabel", "session", 40, errors, false),
+    url,
+    img: image(fields, "img", "session", errors, false),
+    enabled: flag(fields, "enabled", "session", errors),
   };
 }
 
@@ -122,6 +147,7 @@ export function validateLearnTogetherData(input: unknown): { data: LearnTogether
     location: text(fields, "location", path, 80, errors, false),
     summary: text(fields, "summary", path, MEDIUM, errors, false),
     img: image(fields, "img", path, errors, false),
+    enabled: flag(fields, "enabled", path, errors),
   }));
   const testimonials = list<LearnTogetherTestimonial>(body, "testimonials", errors, (fields, path) => ({
     id: id(fields, path, errors),
@@ -137,6 +163,14 @@ export function validateLearnTogetherData(input: unknown): { data: LearnTogether
   }
   const testimonialLayout = layout === "marquee" || layout === "spotlight" ? layout : "chat";
 
-  const result: LearnTogetherData = { stats, gallery, events, testimonials, community: community(body, errors), testimonialLayout };
+  const result: LearnTogetherData = {
+    stats,
+    gallery,
+    events,
+    testimonials,
+    community: community(body, errors),
+    session: session(body, errors),
+    testimonialLayout,
+  };
   return errors.length > 0 ? { data: null, errors } : { data: result, errors };
 }

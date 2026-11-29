@@ -140,5 +140,15 @@
     "buttonLabel": "Join the community",
     "url": "/#contact"
   },
+  "session": {
+    "title": "Weekend Web Build Sprint (demo)",
+    "date": "Saturdays, 12 July – 2 August",
+    "location": "Incial studio, Kanjirappally · and online",
+    "text": "Demo session: four weekends, one real website. Bring a laptop and an idea, build alongside our team and leave with something live.",
+    "buttonLabel": "Register now",
+    "url": "/#contact",
+    "img": "",
+    "enabled": true
+  },
   "testimonialLayout": "chat"
 }

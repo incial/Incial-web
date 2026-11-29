@@ -14,11 +14,9 @@ export const metadata: Metadata = {
 export default async function BlogsPage() {
   const blogsData = await loadBlogsData();
   // Banner comes only from the admin panel; no implicit fallback to a post image.
-  const heroBanner = blogsData.heroBanner || undefined;
 
   return (
     <BlogsClient
-      heroBanner={heroBanner}
       popularPosts={blogsData.popularPosts}
       newestPosts={blogsData.newestPosts}
     />

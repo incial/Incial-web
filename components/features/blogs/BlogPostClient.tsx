@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import ShaderHero from "@/components/ui/ShaderHero";
 import type { BlogPost } from "@/lib/dataLoader";
 
 interface BlogPostClientProps {
@@ -307,11 +307,10 @@ export default function BlogPostClient({ post, relatedPosts }: BlogPostClientPro
   const [menuOpen, setMenuOpen] = useState(false);
   const { subtitle, body: blocks } = useMemo(() => splitIntro(parseContentToBlocks(post.content)), [post.content]);
   const gallery = getPostImages(post);
-  const cover = post.coverImage || post.heroImage || post.image || "";
 
   return (
     <div className="relative min-h-screen bg-white">
-      <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} blend />
+      <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} />
 
       <MenuFrame open={menuOpen} />
 
@@ -321,43 +320,19 @@ export default function BlogPostClient({ post, relatedPosts }: BlogPostClientPro
         className="relative origin-top overflow-x-clip bg-white text-[#151716] min-h-screen"
         style={{ zIndex: 30 }}
       >
-        {/* the cover fills the whole screen: the picture, the heading and a short line about the article */}
-        <section className="relative flex h-dvh min-h-[34rem] items-end overflow-hidden bg-black text-white">
-          {cover && <Image src={cover} alt="" fill priority sizes="100vw" className="object-cover opacity-80" />}
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/25" />
-          {/* at the top of the image, under the site's own header */}
-          <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: EASE }}
-            className="absolute inset-x-0 top-24 z-10 mx-auto max-w-[1431px] px-5 sm:px-8 md:top-28 lg:px-12"
-          >
-            <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Blogs", href: "/blogs" }, { label: post.title }]} variant="pill" size="base" animate={false} className="!justify-start !pt-0" />
-          </motion.div>
-          <div className="relative z-10 mx-auto w-full max-w-[1431px] px-5 pb-14 pt-40 sm:px-8 md:pb-20 lg:px-12">
-            <motion.h1
-              initial={{ opacity: 0, y: 36 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, delay: 0.1, ease: EASE }}
-              className="max-w-[20ch] text-balance text-[clamp(2.3rem,1.2rem+4.4vw,5.2rem)] font-normal leading-[1.04] tracking-[-0.04em]"
-            >
-              {post.title}
-            </motion.h1>
-            {subtitle && (
-              <motion.p
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.3, ease: EASE }}
-                className="mt-6 max-w-[40rem] text-[clamp(1rem,0.9rem+0.5vw,1.3rem)] leading-relaxed text-white/80"
-              >
-                {subtitle}
-              </motion.p>
-            )}
-          </div>
-        </section>
+        {/* the banner, as on every page: the dark shader with the faint glass tile field, the breadcrumbs,
+            the article's title and a short line about it, and the curved bottom edge */}
+        <ShaderHero
+          breadcrumbs={[{ label: "Home", href: "/" }, { label: "Blogs", href: "/blogs" }, { label: post.title }]}
+          title={post.title}
+          titleClassName="max-w-[22ch] text-balance text-[clamp(2.2rem,1.2rem+3.6vw,4.4rem)] font-semibold leading-[1.05] tracking-[-0.035em]"
+          tagline={subtitle || undefined}
+          scrollTargetId="article"
+          compact
+        />
 
-        {/* just below the cover, two columns aligned together as the whole page scrolls */}
-        <div className="border-t border-black/15">
+        {/* just below the banner, two columns aligned together as the whole page scrolls */}
+        <div id="article" className="border-t border-black/15">
           <div className="mx-auto grid max-w-[1431px] lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[24rem_minmax(0,1fr)]">
             <aside className="border-b border-black/15 px-5 py-6 sm:px-8 lg:border-b-0 lg:p-0">
               <Details post={post} />

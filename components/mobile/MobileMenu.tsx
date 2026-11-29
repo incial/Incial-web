@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { navLinks, socialLinks } from '@/lib/constants';
+import { navLinks } from '@/lib/constants';
+import { useSiteContent } from '@/lib/useSiteContent';
 import type { SectionConfig } from '@/lib/dataLoader';
 import { fetchCachedJson } from '@/lib/publicCache';
 
@@ -113,9 +114,11 @@ export const MobileMenu = ({ isOpen, onClose }: MobileMenuProps) => {
     [onClose],
   );
 
-  const footerLinks = socialLinks.filter((link) =>
-    (FOOTER_LINKS as ReadonlyArray<string>).includes(link.label),
-  );
+  // the social links edited at /admin/site, as label + href for the menu's footer row
+  const { social } = useSiteContent();
+  const footerLinks = social
+    .filter((link) => (FOOTER_LINKS as ReadonlyArray<string>).includes(link.platform))
+    .map((link) => ({ label: link.platform, href: link.url }));
 
   return (
     <AnimatePresence onExitComplete={() => setHovered(null)}>

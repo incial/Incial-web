@@ -1,0 +1,32 @@
+{
+  "contact": {
+    "email": "hello@incial.in",
+    "phone": "+91 90745 49901",
+    "whatsapp": "https://wa.me/919074549901",
+    "location": "Kanjirappally, Kerala, India"
+  },
+  "careersEmail": "careers@incial.in",
+  "careersLinkedIn": "https://linkedin.com/company/incial",
+  "social": [
+    {
+      "platform": "LinkedIn",
+      "url": "https://www.linkedin.com/company/incial/"
+    },
+    {
+      "platform": "Instagram",
+      "url": "https://www.instagram.com/incial.in"
+    },
+    {
+      "platform": "Facebook",
+      "url": "https://www.facebook.com/profile.php?id=61571585243145"
+    },
+    {
+      "platform": "X",
+      "url": "https://x.com/incial"
+    },
+    {
+      "platform": "WhatsApp",
+      "url": "https://wa.me/+919074549901"
+    }
+  ]
+}

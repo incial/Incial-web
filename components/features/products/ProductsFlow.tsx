@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import Image from "next/image";
 import {
   motion,
   useMotionValue,
@@ -10,10 +9,12 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
+import Image from "next/image";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import GlassTorus from "@/components/ui/GlassTorus";
+import { useDevice } from "@/hooks";
 import { ProductCard, ProductCaption, firstParagraph } from "./ProductParts";
 import ShaderHero from "@/components/ui/ShaderHero";
-import GlassLottie from "@/components/ui/GlassLottie";
 import StretchHeading from "./StretchHeading";
 import type { Product } from "@/lib/dataLoader";
 
@@ -109,22 +110,6 @@ function Hero() {
       tagline="Built to work. Built to scale. Built for real businesses."
       scrollTargetId="product-flow"
       compact
-      decoration={
-        // the glass tile matrix in both top corners (mirrored on the left), so the words stay clear in
-        // the middle; fixed in place from the top edge and faint (20%), each tile pulsing on its own; phones
-        // show a single whole matrix
-        <>
-          <GlassLottie
-            name="tiles-matrix"
-            flip
-            className="absolute left-0 top-0 hidden aspect-[1596/1746] -translate-x-[28%] opacity-20 md:block md:w-[38vw] lg:w-[32vw] lg:-translate-x-[12%]"
-          />
-          <GlassLottie
-            name="tiles-matrix"
-            className="absolute right-0 top-0 aspect-[1596/1746] w-full opacity-20 md:w-[38vw] md:translate-x-[28%] lg:w-[32vw] lg:translate-x-[12%]"
-          />
-        </>
-      }
     />
   );
 }
@@ -151,6 +136,7 @@ function StaticProducts({ products }: ProductsFlowProps) {
 
 function FlowBody({ products, reduced }: ProductsFlowProps & { reduced: boolean }) {
   const count = products.length;
+  const { isMobile } = useDevice();
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
   const dotRefs = useRef<Array<HTMLSpanElement | null>>([]);
@@ -236,13 +222,14 @@ function FlowBody({ products, reduced }: ProductsFlowProps & { reduced: boolean 
       <GeometryLines geo={geo} threadDraw={threadDraw} darkDraw={darkDraw} headingOpacity={headingOpacity} />
 
       {/* "Let's explore our products." */}
-      <div ref={headingRef} className="relative flex justify-center px-6 pt-[clamp(4.5rem,10dvh,6rem)] md:pt-[clamp(5rem,13dvh,9rem)]">
-        {/* the glass ring in the white space beside the heading, partly off the right edge: fixed in place at half strength; only a glint of
-          light sweeps across the glass */}
-        <GlassLottie
-          name="glass-ring"
-          className="absolute right-0 top-[clamp(1rem,4dvh,3rem)] aspect-[1696/1137] w-[64vw] translate-x-[52%] opacity-50 md:w-[30vw] md:translate-x-[52%] lg:translate-x-[26%]"
-        />
+      <div ref={headingRef} className="relative flex flex-col items-center px-6 pt-[clamp(4.5rem,10dvh,6rem)] md:pt-[clamp(5rem,13dvh,9rem)]">
+        {/* the live glass torus, faint and half off the right edge beside the heading: its discs
+          flow round slowly and turn a little as the page scrolls */}
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 overflow-x-clip">
+          <div className="absolute right-0 top-[clamp(2rem,6dvh,4rem)] aspect-square w-[60vw] translate-x-[58%] opacity-40 [filter:saturate(0.6)] md:w-[30vw] md:translate-x-[48%]">
+            <GlassTorus bladeCount={isMobile ? 24 : 40} speed={0.3} scrollSpin={6} interactive={false} className="h-full w-full" />
+          </div>
+        </div>
         <motion.p
           initial={reduced ? false : { opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -254,6 +241,16 @@ function FlowBody({ products, reduced }: ProductsFlowProps & { reduced: boolean 
           <span className="relative ml-3 inline-block h-[1.05em] w-[1.05em] rounded-full bg-[#151716] align-middle shadow-[0_0_0_0.22em_rgba(34,180,90,0.16)] ring-2 ring-white">
             <Image src="/logo/Logoo-white.svg" alt="" fill sizes="48px" className="object-contain p-[0.2em]" />
           </span>
+        </motion.p>
+        <motion.p
+          initial={reduced ? false : { opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-10%" }}
+          transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+          className="relative mt-4 max-w-[34rem] text-center text-[0.95rem] leading-relaxed text-black/55 md:mt-5 md:text-[1.05rem]"
+        >
+          Software we design, build and run ourselves: ready-made tools that take the busywork off your
+          team, so you can get on with growing the business.
         </motion.p>
       </div>
 

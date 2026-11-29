@@ -1,13 +1,1 @@
-export { MobileServicePage } from './MobileServicePage';
-export { MobileLayout } from './MobileLayout';
 export { MobileMenu } from './MobileMenu';
-export { MobilePreloader } from './MobilePreloader';
-export { MobileSlide } from './MobileSlide';
-export { MobileArtboard } from './MobileArtboard';
-export { LandingSlide } from './LandingSlide';
-export { IntroSlide } from './IntroSlide';
-export { ServicesStageSlide } from './ServicesStageSlide';
-export { MobileServiceSlide } from './MobileServiceSlide';
-export { ClientsSlide } from './ClientsSlide';
-export { ContactSlide } from './ContactSlide';
-export { IncialLogo } from './IncialLogo';

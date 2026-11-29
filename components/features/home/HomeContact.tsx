@@ -2,14 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
+import { FaPhoneAlt, FaRegEnvelope, FaWhatsapp } from "react-icons/fa";
 import Footer from "@/components/layout/Footer";
-import { useSectionsConfig } from "@/lib/useSectionsConfig";
-import { CONTACT } from "./homeData";
+import { phoneHref } from "@/lib/siteContent";
+import { useSiteContent } from "@/lib/useSiteContent";
 
 const HOME_INK = "#0b1640";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN =/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -19,8 +20,15 @@ const SPECKS = [
   [12, 58], [22, 71], [38, 63], [57, 55], [72, 66], [88, 60], [4, 36], [47, 4], [81, 52],
 ] as const;
 
+// focus shows as a black border on the field itself (no blue ring around it)
 const fieldClass =
-  "w-full rounded-2xl border border-[#0b1640]/10 bg-[#f4f7fc] px-4 py-3.5 text-[0.95rem] text-[#0b1640] outline-none transition-colors placeholder:text-[#0b1640]/40 focus:border-[#1463ff] focus:bg-white";
+  "w-full rounded-2xl border border-[#0b1640]/10 bg-[#f4f7fc] px-4 py-3.5 text-[0.95rem] text-[#0b1640] outline-none transition-colors placeholder:text-[#0b1640]/40 focus:border-black focus:bg-white focus-visible:outline-none";
+
+/** Pill icons give a small tilt and grow as the pill lifts. */
+const pillIconClass = "transition-[rotate,scale] duration-300 group-hover:-rotate-12 group-hover:scale-110";
+
+const pillClass =
+  "group inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium transition-[translate,background-color] hover:-translate-y-0.5";
 
 /** The enquiry form: name, email, phone and message, sent to /api/contact. */
 function ContactForm() {
@@ -98,9 +106,14 @@ function ContactForm() {
         <button
           type="submit"
           disabled={status === "sending"}
-          className="rounded-full bg-black px-7 py-3.5 text-sm font-semibold text-white shadow-[0_12px_28px_-14px_rgba(0,0,0,0.8)] transition-transform duration-300 hover:-translate-y-0.5 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1463ff]"
+          className="group inline-flex items-center gap-2 rounded-full bg-black px-7 py-3.5 text-sm font-semibold text-white shadow-[0_12px_28px_-14px_rgba(0,0,0,0.8)] transition-[translate,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_34px_-14px_rgba(0,0,0,0.85)] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1463ff]"
         >
           {status === "sending" ? "Sending…" : "Send message"}
+          {status !== "sending" && (
+            <span aria-hidden className="inline-block transition-[translate] duration-300 group-hover:translate-x-1">
+              →
+            </span>
+          )}
         </button>
       </div>
     </form>
@@ -108,43 +121,26 @@ function ContactForm() {
 }
 
 /**
- * Contact: a rounded black-and-gray textured gradient card with faint specks of light and a big
- * white line, the ways to reach us as pills, and the form on a white card rising from the bottom.
- * Then the footer.
+ * Contact: pure-black section continuing seamlessly from the dark stage above, with faint specks
+ * of light, reach-out pills, a white form card, and the footer.
  */
 export default function HomeContact() {
-  const sectionsConfig = useSectionsConfig();
-  const hasCurvedAbove =
-    sectionsConfig["trust"] !== false || sectionsConfig["client-testimonials"] !== false;
-
+  // the contact details edited at /admin/site (the built-in ones until they load)
+  const { contact } = useSiteContent();
   return (
     <section
-      data-tone="light"
-      className={`stage-light relative z-10 bg-white px-3 pb-6 sm:px-4 ${
-        hasCurvedAbove ? "-mt-[min(14dvh,16vw)] pt-[calc(min(14dvh,16vw)+0.75rem)]" : "pt-3"
-      }`}
-      style={{ color: HOME_INK }}
+      data-tone="dark"
+      className="relative z-20 bg-black pb-6 text-white"
     >
       <div
         id="contact"
-        className="relative scroll-mt-4 overflow-hidden rounded-[2rem] bg-[radial-gradient(ellipse_at_50%_0%,rgba(255,255,255,0.12)_0%,transparent_58%),linear-gradient(180deg,#08090b_0%,#1c1e24_48%,#3f434d_100%)] px-5 pt-[clamp(6rem,12vw,9rem)] md:rounded-[2.75rem]"
+        className="relative scroll-mt-4 overflow-hidden bg-black px-5 pt-[clamp(6rem,12vw,9rem)]"
       >
-        {/* Subtle fine grain texture over the black-and-gray gradient */}
-        <svg
-          aria-hidden
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.09] mix-blend-overlay"
-        >
-          <filter id="contact-grain">
-            <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
-          </filter>
-          <rect width="100%" height="100%" filter="url(#contact-grain)" />
-        </svg>
-
         {SPECKS.map(([left, top]) => (
-          <span key={`${left}-${top}`} aria-hidden className="absolute h-[3px] w-[3px] rounded-full bg-white/45" style={{ left: `${left}%`, top: `${top}%` }} />
+          <span key={`${left}-${top}`} aria-hidden className="absolute h-[3px] w-[3px] rounded-full bg-white/40" style={{ left: `${left}%`, top: `${top}%` }} />
         ))}
 
-        <div className="relative mx-auto max-w-4xl text-center text-white">
+        <div className="relative z-10 mx-auto max-w-4xl text-center text-white">
           <motion.h2
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -158,28 +154,39 @@ export default function HomeContact() {
             Tell us what you&apos;re working on. <span className="font-semibold text-white">We reply within 24 hours</span>, every time.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-2">
-            <a href={`mailto:${CONTACT.email}`} className="rounded-full bg-white px-4 py-2.5 text-sm font-medium text-[#0b1640] transition-transform hover:-translate-y-0.5">
-              {CONTACT.email}
+            <a href={`mailto:${contact.email}`} className={`${pillClass} bg-white text-[#0b1640]`}>
+              <FaRegEnvelope aria-hidden className={`text-[0.95rem] ${pillIconClass}`} />
+              {contact.email}
             </a>
-            <a href={CONTACT.phoneHref} className="rounded-full bg-white px-4 py-2.5 text-sm font-medium text-[#0b1640] transition-transform hover:-translate-y-0.5">
-              {CONTACT.phone}
+            <a href={phoneHref(contact.phone)} className={`${pillClass} bg-white text-[#0b1640]`}>
+              <FaPhoneAlt aria-hidden className={`text-[0.85rem] ${pillIconClass}`} />
+              {contact.phone}
             </a>
-            <a href={CONTACT.whatsapp} target="_blank" rel="noopener noreferrer" className="rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:bg-white/20">
+            <a
+              href={contact.whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${pillClass} border border-white/25 bg-white/10 font-semibold text-white backdrop-blur-sm hover:bg-white/20`}
+            >
+              <FaWhatsapp aria-hidden className={`text-base text-white ${pillIconClass}`} />
               WhatsApp us
             </a>
           </div>
         </div>
 
-        {/* the form rises out of the bottom of the dark gradient */}
-        <motion.div
-          initial={{ opacity: 0, y: 80 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-5%" }}
-          transition={{ duration: 1, ease: EASE, delay: 0.1 }}
-          className="relative mx-auto mt-[clamp(3rem,6vw,4.5rem)] max-w-[44rem] rounded-t-[1.75rem] bg-white p-5 pb-8 shadow-[0_-20px_60px_-30px_rgba(0,0,0,0.75)] md:p-8 md:pb-10"
-        >
-          <ContactForm />
-        </motion.div>
+        <div className="relative z-10 mx-auto mt-[clamp(3rem,6vw,4.5rem)] max-w-[44rem]">
+          {/* the form rises out of the bottom of the dark gradient */}
+          <motion.div
+            initial={{ opacity: 0, y: 80 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-5%" }}
+            transition={{ duration: 1, ease: EASE, delay: 0.1 }}
+            className="relative z-10 rounded-t-[1.75rem] bg-white p-5 pb-8 shadow-[0_-20px_60px_-30px_rgba(0,0,0,0.75)] md:p-8 md:pb-10"
+            style={{ color: HOME_INK }}
+          >
+            <ContactForm />
+          </motion.div>
+        </div>
       </div>
 
       <div className="mt-6">

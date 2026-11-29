@@ -1,31 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { motion } from "framer-motion";
 import { Header, MenuFrame } from "@/components/layout";
 import HomeClients from "./HomeClients";
 import HomeContact from "./HomeContact";
-import HomeEditorialThesis from "./HomeEditorialThesis";
 import HomeFutureNetwork from "./HomeFutureNetwork";
 import HomeGlobalPresence from "./HomeGlobalPresence";
 import HomeHero from "./HomeHero";
 import HomeIntro from "./HomeIntro";
+import HomeServicePillars from "./HomeServicePillars";
 import HomeStatement from "./HomeStatement";
 import HomeTestimonials from "./HomeTestimonials";
 
 /** The open menu bar is black on the home page (and its frame with it). */
-const MENU_TONE = { "--stage-menu-bg": "#000000", "--stage-menu-ink": "#ffffff", "--stage-frame": "#000000" } as React.CSSProperties;
-/** Where the header sits: the section under this line decides its ink. */
-const HEADER_LINE_PX = 40;
-
-/** True when the section under the header is a dark one (marked data-tone="dark"). */
-function isDarkUnderHeader(): boolean {
-  const sections = document.querySelectorAll<HTMLElement>("[data-tone]");
-  for (const section of sections) {
-    const { top, bottom } = section.getBoundingClientRect();
-    if (top <= HEADER_LINE_PX && bottom > HEADER_LINE_PX) return section.dataset.tone === "dark";
-  }
-  return false;
+const noopSubscribe = () => () => {};
+let landingHash: string | null = null;
+/** The hash the page was opened with, kept from the first read (later menu jumps change it). */
+function readLandingHash(): string {
+  if (landingHash === null) landingHash = window.location.hash.replace("#", "");
+  return landingHash;
 }
 
 /**
@@ -35,19 +29,21 @@ function isDarkUnderHeader(): boolean {
  * straight to a section (e.g. /#contact) skips the intro.
  */
 export default function HomePage({ active }: { active: boolean }) {
-  const [initialHash] = useState(() => window.location.hash.replace("#", ""));
-  const [introDone, setIntroDone] = useState(Boolean(initialHash));
+  // the section the visitor landed on (/#contact): "" while the page is rendered on the server and
+  // during hydration, then the address's hash, read once
+  const initialHash = useSyncExternalStore(noopSubscribe, readLandingHash, () => "");
+  const [introEnded, setIntroDone] = useState(false);
   // the page starts its entrance as the black begins to sweep away, not after it has gone
-  const [revealing, setRevealing] = useState(Boolean(initialHash));
+  const [revealStarted, setRevealing] = useState(false);
+  // landing straight on a section skips the intro
+  const introDone = introEnded || Boolean(initialHash);
+  const revealing = revealStarted || Boolean(initialHash);
   const startReveal = useCallback(() => setRevealing(true), []);
   const finishIntro = useCallback(() => setIntroDone(true), []);
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleMenu = useCallback(() => setMenuOpen((open) => !open), []);
 
   // the header draws in dark ink over light sections and in white over dark ones
-  const [headerOnDark, setHeaderOnDark] = useState(false);
-  const { scrollY } = useScroll();
-  useMotionValueEvent(scrollY, "change", () => setHeaderOnDark(isDarkUnderHeader()));
 
   // a reload (even a hard one) opens at the top, at the intro and the hero, instead of the
   // browser putting the page back where it was scrolled before
@@ -88,10 +84,8 @@ export default function HomePage({ active }: { active: boolean }) {
   return (
     <div className="relative min-h-screen bg-white">
       {!introDone && <HomeIntro onLeave={startReveal} onDone={finishIntro} start={active} />}
-      <div className={headerOnDark ? "" : "stage-light"} style={MENU_TONE}>
-        <Header menuOpen={menuOpen} onToggleMenu={toggleMenu} hidden={!revealing} />
-        <MenuFrame open={menuOpen} />
-      </div>
+      <Header menuOpen={menuOpen} onToggleMenu={toggleMenu} hidden={!revealing} />
+      <MenuFrame open={menuOpen} />
       {/* the page slides down under the open menu, as on the other pages */}
       <motion.main
         animate={{ y: menuOpen ? "6.25rem" : 0 }}
@@ -113,8 +107,8 @@ export default function HomePage({ active }: { active: boolean }) {
           <HomeStatement />
         </div>
         <HomeFutureNetwork />
-        <HomeEditorialThesis />
         <HomeClients />
+        <HomeServicePillars />
         <HomeTestimonials />
         <HomeGlobalPresence />
         <HomeContact />

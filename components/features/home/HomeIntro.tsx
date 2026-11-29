@@ -53,7 +53,9 @@ export default function HomeIntro({ onLeave, onDone, start }: HomeIntroProps) {
   const isLast = wordIndex >= lastIndex;
 
   const progress = useMotionValue(0);
-  const clipPath = useTransform(progress, (p) => sweepPath(p, window.innerWidth, window.innerHeight));
+  // the curtain's shape needs the screen size; on the server (no screen yet) it is simply not clipped,
+  // which is how it starts anyway: covering everything
+  const clipPath = useTransform(progress, (p) => (typeof window === "undefined" ? "none" : sweepPath(p, window.innerWidth, window.innerHeight)));
 
   const leave = useCallback(() => setLeaving(true), []);
 
@@ -112,7 +114,7 @@ export default function HomeIntro({ onLeave, onDone, start }: HomeIntroProps) {
 
   return (
     <motion.div aria-hidden className="fixed inset-0 z-[60] overflow-hidden bg-black text-white" style={{ clipPath, willChange: "clip-path" }}>
-      <ShaderBackground variant="dark" className="absolute inset-0 h-full w-full" />
+      <ShaderBackground variant="dark" grain={false} className="absolute inset-0 h-full w-full" />
       <motion.div
         className="absolute inset-0 z-20 flex items-center justify-center"
         animate={{ opacity: leaving ? 0 : 1, y: leaving ? -60 : 0 }}

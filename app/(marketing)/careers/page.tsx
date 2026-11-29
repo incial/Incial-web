@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import type { CareerRole } from "@/lib/dataLoader";
+import { useCareersContent, useSiteContent } from "@/lib/useSiteContent";
 import {
   AnimatePresence,
   motion,
@@ -20,24 +22,7 @@ import StretchHeading from "@/components/features/products/StretchHeading";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
 import VoiceCard, { useTeamMembers, type VoiceItem } from "@/components/features/careers/VoiceCard";
 
-interface Job {
-  id: number;
-  title: string;
-  department: string;
-  location: string;
-  type: string;
-  slug: string;
-}
 
-
-const PERKS: ReadonlyArray<string> = [
-  "Flexible hours & remote-friendly workflows",
-  "LearnTogether sessions & growth mentorship",
-  "Health and wellness support",
-  "Team outings, events & milestone celebrations",
-  "Modern tools, AI & design stack access",
-  "High-trust, collaborative studio culture",
-];
 
 const TESTIMONIALS: ReadonlyArray<VoiceItem> = [
   {
@@ -108,12 +93,12 @@ function LinkedInMark() {
   );
 }
 
-function CopyEmailButton() {
+function CopyEmailButton({ email }: { email: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText("careers@incial.in");
+      await navigator.clipboard.writeText(email);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -126,7 +111,7 @@ function CopyEmailButton() {
       type="button"
       onClick={handleCopy}
       className={SECONDARY_BUTTON}
-      aria-label="Copy careers@incial.in email address"
+      aria-label={`Copy ${email} email address`}
     >
       <AnimatePresence mode="wait" initial={false}>
         {copied ? (
@@ -239,7 +224,7 @@ function WaveStrand({
 
 /**
  * Scroll-scrubbed vector trim-path animation recreating the 6-strand flowing wave
- * motif (`Career.png`): draws forward as the user scrolls down and reverses cleanly
+ * motif (`Career.webp`): draws forward as the user scrolls down and reverses cleanly
  * when scrolling back up.
  */
 function CareerWaveVector({
@@ -332,11 +317,15 @@ function Reveal({
   );
 }
 
-function JobCard({ job, index }: { job: Job; index: number }) {
+/** One open role; "Apply" opens its link (outside links in a new tab), or emails the careers address. */
+function JobCard({ job, index, careersEmail }: { job: CareerRole; index: number; careersEmail: string }) {
+  const href = job.applyUrl || `mailto:${careersEmail}?subject=${encodeURIComponent(`Application: ${job.title}`)}`;
+  const external = /^https?:/.test(href);
   return (
     <Reveal delay={index * 0.05}>
       <Link
-        href={`/careers/${job.slug}`}
+        href={href}
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         className="group relative flex flex-col justify-between gap-6 border-b border-black/15 py-8 transition-colors hover:bg-black/[0.02] md:flex-row md:items-center md:py-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#56A6FF]"
       >
         <div className="min-w-0">
@@ -351,7 +340,7 @@ function JobCard({ job, index }: { job: Job; index: number }) {
           </h3>
         </div>
         <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-[#151716] px-5 py-2.5 text-[13px] font-medium text-white shadow-[0_10px_24px_-12px_rgba(0,0,0,0.6)] transition-transform duration-300 group-hover:scale-[1.04] group-active:scale-[0.98]">
-          View role
+          Apply
           <span
             aria-hidden
             className="transition-transform duration-300 group-hover:translate-x-1"
@@ -366,8 +355,14 @@ function JobCard({ job, index }: { job: Job; index: number }) {
 
 export default function CareersPage() {
   const [menuOpen, setMenuOpen] = useState(false);
+  // the careers email and LinkedIn page edited at /admin/site (the built-in ones until they load)
+  const site = useSiteContent();
+  const careers = { email: site.careersEmail, linkedIn: site.careersLinkedIn };
   const [activeWaveIndex, setActiveWaveIndex] = useState<number | null>(null);
-  const jobs: Job[] = [];
+  // the open roles and perks edited at /admin/careers (switched-off roles are left out)
+  const careersContent = useCareersContent();
+  const jobs = careersContent.roles.filter((role) => role.enabled !== false);
+  const perks = careersContent.perks;
   const sectionsConfig = useSectionsConfig();
   // photos and roles for the "From the Team" quotes come from the About team in the admin
   const team = useTeamMembers();
@@ -379,7 +374,6 @@ export default function CareersPage() {
         <Header
           menuOpen={menuOpen}
           onToggleMenu={() => setMenuOpen(!menuOpen)}
-          blend
         />
         <MenuFrame open={menuOpen} />
         <div className="flex min-h-[75vh] items-center justify-center px-6">
@@ -401,7 +395,6 @@ export default function CareersPage() {
       <Header
         menuOpen={menuOpen}
         onToggleMenu={() => setMenuOpen(!menuOpen)}
-        blend
       />
 
       <MenuFrame open={menuOpen} />
@@ -417,7 +410,7 @@ export default function CareersPage() {
         <ShaderHero
           breadcrumbs={[{ label: "Home", href: "/" }, { label: "Careers" }]}
           title={
-            <StretchHeading emphasis="Careers" baseWeight={700} emphasisGrow={1.15} />
+            <StretchHeading emphasis="Careers" baseWeight={700} stretch={false} />
           }
           titleClassName="text-5xl italic md:text-8xl"
           tagline={
@@ -499,15 +492,15 @@ export default function CareersPage() {
 
                   <div className="flex flex-wrap items-center gap-3 lg:col-span-6 lg:justify-end">
                     <a
-                      href="mailto:careers@incial.in"
+                      href={`mailto:${careers.email}`}
                       className={PRIMARY_BUTTON}
                     >
-                      careers@incial.in
+                      {careers.email}
                       <span aria-hidden>→</span>
                     </a>
-                    <CopyEmailButton />
+                    <CopyEmailButton email={careers.email} />
                     <a
-                      href="https://linkedin.com/company/incial"
+                      href={careers.linkedIn}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={SECONDARY_BUTTON}
@@ -521,7 +514,7 @@ export default function CareersPage() {
                 <>
                   <div>
                     {jobs.map((job, idx) => (
-                      <JobCard key={job.id} job={job} index={idx} />
+                      <JobCard key={job.id} job={job} index={idx} careersEmail={careers.email} />
                     ))}
                   </div>
                   <div className="flex flex-col items-start justify-between gap-4 border-b border-black/15 py-7 sm:flex-row sm:items-center">
@@ -530,14 +523,14 @@ export default function CareersPage() {
                     </p>
                     <div className="flex flex-wrap items-center gap-3 shrink-0">
                       <a
-                        href="mailto:careers@incial.in"
+                        href={`mailto:${careers.email}`}
                         className={PRIMARY_BUTTON}
                       >
-                        careers@incial.in
+                        {careers.email}
                       </a>
-                      <CopyEmailButton />
+                      <CopyEmailButton email={careers.email} />
                       <a
-                        href="https://linkedin.com/company/incial"
+                        href={careers.linkedIn}
                         target="_blank"
                         rel="noopener noreferrer"
                         className={SECONDARY_BUTTON}
@@ -579,7 +572,7 @@ export default function CareersPage() {
               </Reveal>
 
               <div className="divide-y divide-black/15 lg:col-span-7">
-                {PERKS.map((perk, index) => {
+                {perks.map((perk, index) => {
                   const isActive = activeWaveIndex === index;
                   return (
                     <Reveal
@@ -692,13 +685,13 @@ export default function CareersPage() {
               </p>
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-                <a href="mailto:careers@incial.in" className={PRIMARY_BUTTON}>
-                  careers@incial.in
+                <a href={`mailto:${careers.email}`} className={PRIMARY_BUTTON}>
+                  {careers.email}
                   <span aria-hidden>→</span>
                 </a>
-                <CopyEmailButton />
+                <CopyEmailButton email={careers.email} />
                 <a
-                  href="https://linkedin.com/company/incial"
+                  href={careers.linkedIn}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={SECONDARY_BUTTON}

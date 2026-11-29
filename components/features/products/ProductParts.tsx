@@ -150,7 +150,7 @@ export function ExploreButton({ product }: { product: Product }) {
 }
 
 /**
- * The product's name with its chip, its category and a short line, and the Explore button: the words
+ * The product's name, its category and a short line, and the Explore button: the words
  * that sit beside the picture. `color` lets the page tint the name as the scrolling line reaches it.
  */
 export function ProductCaption({ product, color }: { product: Product; color?: MotionValue<string> }) {
@@ -162,9 +162,6 @@ export function ProductCaption({ product, color }: { product: Product; color?: M
         className="text-[1.3rem] font-light leading-[1.2] tracking-[-0.03em] md:max-w-[11em] md:text-[clamp(1.6rem,1rem+1.8vw,2.7rem)] md:leading-[1.1] md:tracking-[-0.035em]"
       >
         {product.name}
-        <span className="relative ml-3 inline-block h-[0.95em] w-[0.95em] rounded-full bg-[#151716] align-middle shadow-[0_0_0_0.28em_rgba(34,180,90,0.16)] ring-2 ring-white">
-          <Image src="/logo/Logoo-white.svg" alt="" fill sizes="40px" className="object-contain p-[0.2em]" />
-        </span>
       </motion.h2>
       {(product.category || product.tagline) && (
         <p className="mt-1.5 text-[0.8rem] text-black/45 md:mt-2 md:text-[0.85rem]">{[product.category, product.tagline].filter(Boolean).join(" · ")}</p>
