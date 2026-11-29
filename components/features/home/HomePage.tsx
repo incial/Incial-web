@@ -12,6 +12,7 @@ import HomeIntro from "./HomeIntro";
 import HomeServicePillars from "./HomeServicePillars";
 import HomeStatement from "./HomeStatement";
 import HomeTestimonials from "./HomeTestimonials";
+import { markIntroSeen, useIntroSeen } from "./introSession";
 import { useLandingHash, useResetLandingHashOnLeave } from "./landingHash";
 
 /**
@@ -28,10 +29,16 @@ export default function HomePage({ active }: { active: boolean }) {
   const [introEnded, setIntroDone] = useState(false);
   // the page starts its entrance as the black begins to sweep away, not after it has gone
   const [revealStarted, setRevealing] = useState(false);
-  // landing straight on a section skips the intro
-  const introDone = introEnded || Boolean(initialHash);
-  const revealing = revealStarted || Boolean(initialHash);
-  const startReveal = useCallback(() => setRevealing(true), []);
+  // the intro plays once per browser session: coming back to the home page goes straight to it
+  const introSeen = useIntroSeen();
+  // landing straight on a section, or a return visit in this session, skips the intro
+  const skipIntro = Boolean(initialHash) || introSeen;
+  const introDone = introEnded || skipIntro;
+  const revealing = revealStarted || skipIntro;
+  const startReveal = useCallback(() => {
+    markIntroSeen();
+    setRevealing(true);
+  }, []);
   const finishIntro = useCallback(() => setIntroDone(true), []);
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleMenu = useCallback(() => setMenuOpen((open) => !open), []);

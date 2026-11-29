@@ -6,8 +6,8 @@ import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
 import Breadcrumbs, { type BreadcrumbItem } from "@/components/ui/Breadcrumbs";
 import ScrollHint from "@/components/ui/ScrollHint";
-import ShaderBackground from "@/components/ui/ShaderBackground";
-import TileMatrixField from "@/components/ui/TileMatrixField";
+import LightRays from "@/components/ui/LightRays";
+import BannerGrid from "@/components/ui/BannerGrid";
 import { breadcrumbJsonLd } from "@/lib/seo";
 
 interface ShaderHeroProps {
@@ -16,7 +16,7 @@ interface ShaderHeroProps {
   /** Classes for the heading, e.g. its size. */
   titleClassName?: string;
   tagline?: ReactNode;
-  /** A picture drawn behind the words, over the shader. */
+  /** A picture drawn behind the words, over the light. */
   image?: string;
   /** How strongly the picture shows (0 to 1); 0.1 is a soft wash. */
   imageOpacity?: number;
@@ -28,8 +28,8 @@ interface ShaderHeroProps {
    */
   compact?: boolean;
   /**
-   * Something decorative drawn over the shader and behind the words. Every banner gets the faint
-   * glass tile field by default (the About banner's look); pass `null` for a plain shader.
+   * Something decorative drawn over the light and behind the words. Every banner gets the faint
+   * square line grid by default (BannerGrid); pass `null` for none.
    */
   decoration?: ReactNode;
 }
@@ -44,8 +44,8 @@ function ramp(value: number, from: number, to: number): number {
 }
 
 /**
- * A black opening (full-screen, or a shorter band with `compact`), the same as the Products page: the near-black shader surface with an
- * optional picture over it, breadcrumbs, a heading, and the "Scroll down" hint. Its lower corners are
+ * A black opening (full-screen, or a shorter band with `compact`), the same as the Products page: a
+ * near-black surface lit by soft light rays from the top, a faint square grid, an optional picture, breadcrumbs, a heading, and the "Scroll down" hint. Its lower corners are
  * square at the top of the page and round off as it scrolls away, and its words fade as it goes.
  */
 export default function ShaderHero({
@@ -59,7 +59,7 @@ export default function ShaderHero({
   compact = false,
   decoration,
 }: ShaderHeroProps) {
-  const banner = decoration === undefined ? <TileMatrixField /> : decoration;
+  const banner = decoration === undefined ? <BannerGrid /> : decoration;
   const ref = useRef<HTMLElement>(null);
   const pathname = usePathname();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
@@ -82,11 +82,25 @@ export default function ShaderHero({
       ref={ref}
       data-tone="dark"
       style={{ ["--hero-curve" as string]: curve }}
-      className={`relative z-10 flex ${compact ? COMPACT_HEIGHT : FULL_HEIGHT} flex-col items-center justify-center overflow-hidden bg-black px-6 pb-[10dvh] text-center text-white md:pb-[14dvh] [border-bottom-left-radius:50%_var(--hero-curve)] [border-bottom-right-radius:50%_var(--hero-curve)]`}
+      className={`relative z-10 flex ${compact ? COMPACT_HEIGHT : FULL_HEIGHT} flex-col items-center justify-center overflow-hidden bg-[#0a0a0b] px-6 pb-[10dvh] text-center text-white md:pb-[14dvh] [border-bottom-left-radius:50%_var(--hero-curve)] [border-bottom-right-radius:50%_var(--hero-curve)]`}
     >
       {/* the visible breadcrumbs, as structured data for search results */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd(breadcrumbs, pathname) }} />
-      <ShaderBackground className="absolute inset-0 z-0 h-full w-full" />
+      {/* light falling from the top of the banner onto the heading (React Bits' LightRays), leaning
+          a little toward the cursor */}
+      <div className="absolute inset-0 z-0">
+        <LightRays
+          raysOrigin="top-center"
+          raysColor="#ffffff"
+          raysSpeed={0.8}
+          lightSpread={0.6}
+          rayLength={1.6}
+          glow={0.5}
+          haze={0.3}
+          intensity={0.85}
+          mouseInfluence={0.08}
+        />
+      </div>
 
       {image && (
         <Image
