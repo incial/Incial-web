@@ -3,6 +3,9 @@ import { Poppins, Noto_Sans } from "next/font/google";
 import "./globals.css";
 import CaseZoomOverlay from "@/components/features/case-studies/ZoomOverlay";
 import { SITE_URL } from "@/lib/seo";
+import { KEY_PAGES, SITE_DESCRIPTION, SITE_NAME, loadSiteDetails, siteJsonLd } from "@/lib/agentContent";
+import { SERVICE_PILLARS } from "@/lib/servicePillars";
+import WebMcpTools from "@/components/features/agents/WebMcpTools";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -17,10 +20,6 @@ const notoSans = Noto_Sans({
   weight: ["400", "500", "600", "700"],
   display: "swap",
 });
-
-const SITE_NAME = "Incial";
-const SITE_DESCRIPTION =
-  "Incial is a creative digital agency building brands, experiences, and products — branding, technology, and digital experience under one roof.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -57,19 +56,13 @@ export const viewport: Viewport = {
   themeColor: "#000000",
 };
 
-const organizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: SITE_NAME,
-  url: SITE_URL,
-  description: SITE_DESCRIPTION,
-};
-
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // the business details (admin-edited at /admin/site) for the structured data and the agent tools
+  const site = await loadSiteDetails();
   return (
     <html lang="en" className="h-full w-full" suppressHydrationWarning>
       <body
@@ -89,9 +82,14 @@ export default function RootLayout({
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: siteJsonLd(site) }}
         />
         {children}
+        <WebMcpTools
+          contact={site.contact}
+          pages={KEY_PAGES}
+          services={SERVICE_PILLARS.map((pillar) => ({ name: pillar.label, summary: pillar.summary, path: `/services/${pillar.slug}` }))}
+        />
         <CaseZoomOverlay />
       </body>
     </html>

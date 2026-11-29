@@ -71,7 +71,33 @@ const nextConfig: NextConfig = {
       { source: "/data/:path*", headers: weekCache },
       { source: "/images/:path*", headers: shortAssetCache },
       { source: "/clients/:path*", headers: shortAssetCache },
+      // the home page points agents at its plain-text summary and its Markdown version (RFC 8288).
+      // No Vary here: it would replace the Vary Next sets for its RSC requests, so a cache could serve
+      // the page's RSC data as HTML. The Markdown response (see rewrites) sends its own Vary: Accept.
+      {
+        source: "/",
+        headers: [
+          {
+            key: "Link",
+            value: '</llms.txt>; rel="describedby"; type="text/plain", </index.md>; rel="alternate"; type="text/markdown", </sitemap.xml>; rel="sitemap"; type="application/xml"',
+          },
+        ],
+      },
     ];
+  },
+  async rewrites() {
+    return {
+      // an agent asking for Markdown at the home page gets its Markdown version instead of HTML
+      beforeFiles: [
+        {
+          source: "/",
+          has: [{ type: "header", key: "accept", value: "(?:.*)text/markdown(?:.*)" }],
+          destination: "/index.md",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
   },
 };
 

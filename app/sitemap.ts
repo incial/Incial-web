@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 import { loadBlogsData, loadCaseStudiesData } from "@/lib/dataLoader";
 import { SERVICE_PILLARS } from "@/lib/servicePillars";
+import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://incial.com";
 
 const STATIC_ROUTES = [
   { path: "", priority: 1 },
