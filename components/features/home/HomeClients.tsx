@@ -42,7 +42,7 @@ function fillRow(row: ReadonlyArray<Client>): Client[] {
 function ClientLogo({ client, eager }: { client: Client; eager: boolean }) {
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   return (
-    <div className="group relative mx-6 flex h-20 w-48 shrink-0 items-center justify-center sm:mx-8 sm:h-24 sm:w-60 md:mx-10 md:h-28 md:w-68">
+    <div className="group relative mx-4 flex h-14 w-36 shrink-0 items-center justify-center sm:mx-8 sm:h-24 sm:w-60 md:mx-10 md:h-28 md:w-68">
       <span className="relative block h-full w-full" style={box ? { width: `${box.width * 100}%`, height: `${box.height * 100}%` } : undefined}>
         <SkeletonImage
           src={client.src}
@@ -87,15 +87,16 @@ const DOWN_OUT: CSSProperties = { height: GRID_INSET, backgroundImage: `linear-g
  * A hairline above and below the logos that fades out toward the screen's sides, with the content
  * column's vertical lines (the same column as the grid frames of the sections around it) meeting
  * them at a "+": fading in from above the section (overlapping the lettering section's fading
- * lines) and fading out below the lower line. Phones keep only the horizontal lines.
+ * lines) and fading out below the lower line. Phones have none of these lines.
  */
 function ClientsGrid() {
   const corner = "absolute hidden -translate-x-1/2 -translate-y-1/2 sm:inline";
   const side = "absolute hidden w-px sm:block";
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0">
-      <div className="absolute inset-x-0 h-px" style={{ ...ACROSS, top: GRID_INSET }} />
-      <div className="absolute inset-x-0 h-px" style={{ ...ACROSS, bottom: GRID_INSET }} />
+      {/* phones go without them: the sections above and below already draw their own lines there */}
+      <div className="absolute inset-x-0 hidden h-px sm:block" style={{ ...ACROSS, top: GRID_INSET }} />
+      <div className="absolute inset-x-0 hidden h-px sm:block" style={{ ...ACROSS, bottom: GRID_INSET }} />
       <div className="absolute inset-0 px-5 md:px-16 lg:px-20">
         <div className="relative mx-auto h-full max-w-[1280px]">
           {(["-1.5rem", "calc(100% + 1.5rem)"] as const).map((x) => (
@@ -134,22 +135,22 @@ export default function HomeClients() {
       id="clients"
       data-tone="light"
       aria-label="Our Clients"
-      className="relative z-20 -mt-[clamp(1.75rem,4vw,3rem)] overflow-x-clip rounded-t-[clamp(1.75rem,4vw,3rem)] bg-white pb-[clamp(4.5rem,11vw,9.5rem)] pt-[clamp(4.5rem,11vw,9.5rem)] text-[#151716]"
+      className="relative z-20 -mt-[clamp(1.75rem,4vw,3rem)] overflow-x-clip rounded-t-[clamp(1.75rem,4vw,3rem)] bg-white pb-10 pt-12 text-[#151716] sm:pb-[clamp(4.5rem,11vw,9.5rem)] sm:pt-[clamp(4.5rem,11vw,9.5rem)]"
     >
       <ClientsGrid />
 
-      <h2 className="mb-16 px-6 text-center text-[clamp(1.35rem,1rem+1.5vw,2.25rem)] font-medium leading-[1.15] tracking-[-0.03em] text-[#151716]/85 sm:mb-20 md:mb-24 lg:mb-28">
+      <h2 className="mb-8 px-6 text-center text-[clamp(1.35rem,1rem+1.5vw,2.25rem)] font-medium leading-[1.15] tracking-[-0.03em] text-[#151716]/85 sm:mb-20 md:mb-24 lg:mb-28">
         {heading}
       </h2>
 
       {!data ? (
-        <div aria-hidden className="flex w-full flex-col gap-10 sm:gap-14" style={MASK_STYLE}>
+        <div aria-hidden className="flex w-full flex-col gap-6 sm:gap-14" style={MASK_STYLE}>
           {[0, 1].map((row) => (
             <div key={row} className="flex items-center overflow-hidden">
               {Array.from({ length: SKELETON_COUNT }, (_, index) => (
                 <div
                   key={index}
-                  className="mx-6 h-20 w-48 shrink-0 overflow-hidden rounded bg-black/5 sm:mx-8 sm:h-24 sm:w-60 md:mx-10 md:h-28 md:w-68"
+                  className="mx-4 h-14 w-36 shrink-0 overflow-hidden rounded bg-black/5 sm:mx-8 sm:h-24 sm:w-60 md:mx-10 md:h-28 md:w-68"
                 >
                   <SkeletonBlock />
                 </div>
@@ -158,7 +159,7 @@ export default function HomeClients() {
           ))}
         </div>
       ) : (
-        <div className="flex w-full flex-col gap-10 overflow-hidden sm:gap-14" style={MASK_STYLE}>
+        <div className="flex w-full flex-col gap-6 overflow-hidden sm:gap-14" style={MASK_STYLE}>
           {rows.map((row, rowIndex) => {
             const items = fillRow(row);
             const duration = (items.length * ITEM_WIDTH_PX) / PIXELS_PER_SECOND;

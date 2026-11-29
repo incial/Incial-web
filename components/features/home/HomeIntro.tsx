@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import ShaderBackground from "@/components/ui/ShaderBackground";
 import { rotatingWords } from "@/lib/constants";
@@ -29,6 +29,19 @@ function sweepPath(p: number, width: number, height: number): string {
   return `path("M 0 0 L ${width} 0 L ${width} ${sides} Q ${width / 2} ${sides + bulge * 2} 0 ${sides} Z")`;
 }
 
+/**
+ * Phones and touch tablets: the intro is drawn the cheap way there (no shader, a transform-only sweep,
+ * a lighter globe), so it stays smooth on their slower processors.
+ */
+const COMPACT_QUERY = "(max-width: 768px), (pointer: coarse)";
+function subscribeToCompact(onChange: () => void): () => void {
+  const query = window.matchMedia(COMPACT_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const readCompact = () => window.matchMedia(COMPACT_QUERY).matches;
+const readCompactOnServer = () => false;
+
 interface HomeIntroProps {
   /** Called as the black starts to sweep away (the page below can begin its own entrance). */
   onLeave: () => void;
@@ -56,6 +69,11 @@ export default function HomeIntro({ onLeave, onDone, start }: HomeIntroProps) {
   // the curtain's shape needs the screen size; on the server (no screen yet) it is simply not clipped,
   // which is how it starts anyway: covering everything
   const clipPath = useTransform(progress, (p) => (typeof window === "undefined" ? "none" : sweepPath(p, window.innerWidth, window.innerHeight)));
+  // on phones the panel itself slides up instead (a transform the compositor moves without
+  // repainting the screen every frame); it is taller than the screen, its curved bottom edge hidden
+  // below it until the slide begins
+  const panelY = useTransform(progress, (p) => `${-p * 100}%`);
+  const compact = useSyncExternalStore(subscribeToCompact, readCompact, readCompactOnServer);
 
   const leave = useCallback(() => setLeaving(true), []);
 
@@ -113,8 +131,18 @@ export default function HomeIntro({ onLeave, onDone, start }: HomeIntroProps) {
   }, [leaving, progress, onLeave, onDone]);
 
   return (
-    <motion.div className="fixed inset-0 z-[60] overflow-hidden bg-black text-white" style={{ clipPath, willChange: "clip-path" }}>
-      <ShaderBackground variant="dark" grain={false} className="absolute inset-0 h-full w-full" />
+    <motion.div
+      className={
+        compact
+          ? "fixed inset-x-0 top-0 z-[60] h-[118dvh] overflow-hidden rounded-b-[50%_18dvh] bg-black text-white"
+          : "fixed inset-0 z-[60] overflow-hidden bg-black text-white"
+      }
+      style={compact ? { y: panelY, willChange: "transform" } : { clipPath, willChange: "clip-path" }}
+    >
+      {/* the words, globe and arrow sit on the screen-sized top part of the panel */}
+      <div className="relative h-dvh w-full">
+      {/* the near-black shader barely shows on a phone, and costs a full-screen redraw every frame */}
+      {!compact && <ShaderBackground variant="dark" grain={false} className="absolute inset-0 h-full w-full" />}
       <motion.div
         className="absolute inset-0 z-20 flex items-center justify-center"
         animate={{ opacity: leaving ? 0 : 1, y: leaving ? -60 : 0 }}
@@ -126,7 +154,7 @@ export default function HomeIntro({ onLeave, onDone, start }: HomeIntroProps) {
       </motion.div>
       <motion.div className="absolute inset-0" animate={{ y: leaving ? "-18%" : "0%" }} transition={{ duration: EXIT_S, ease: [0.65, 0, 0.35, 1] }}>
         <div aria-hidden className="absolute inset-0">
-          <BackgroundCircle wordIndex={wordIndex} showLogo={false} totalWords={rotatingWords.length} />
+          <BackgroundCircle wordIndex={wordIndex} showLogo={false} totalWords={rotatingWords.length} lite={compact} />
         </div>
       </motion.div>
       {/* skips the rest of the intro: the black sweeps away and the page shows */}
@@ -140,13 +168,14 @@ export default function HomeIntro({ onLeave, onDone, start }: HomeIntroProps) {
           animate={{ opacity: leaving ? 0 : 1, y: 0 }}
           transition={{ duration: 0.5, delay: leaving ? 0 : 1.2 }}
           disabled={leaving}
-          className="absolute bottom-[clamp(1.5rem,5dvh,3rem)] left-1/2 z-30 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-white/25 bg-white/5 text-white backdrop-blur-sm transition-colors hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          className="absolute bottom-[clamp(1.5rem,5dvh,3rem)] left-1/2 z-30 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
         >
           <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 motion-safe:animate-bounce" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 5v14M6 13l6 6 6-6" />
           </svg>
         </motion.button>
       )}
+      </div>
     </motion.div>
   );
 }

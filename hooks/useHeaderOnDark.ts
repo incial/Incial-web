@@ -90,10 +90,24 @@ export function useHeaderOnDark(): boolean {
     const frame = requestAnimationFrame(check);
     const timer = window.setTimeout(check, 600);
     window.addEventListener("resize", check);
+    // and whenever content comes or goes without a scroll: an overlay such as the home page's black
+    // intro covers the page on first load, and the header must turn dark again once it is removed
+    let pending = 0;
+    const observer = new MutationObserver(() => {
+      if (!pending) {
+        pending = requestAnimationFrame(() => {
+          pending = 0;
+          check();
+        });
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(pending);
       window.clearTimeout(timer);
       window.removeEventListener("resize", check);
+      observer.disconnect();
     };
   }, []);
 

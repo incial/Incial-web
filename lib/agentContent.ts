@@ -25,7 +25,9 @@ export const KEY_PAGES: readonly { path: string; title: string; about: string }[
   { path: "/blogs", title: "Blog", about: "Articles on branding, technology and marketing." },
   { path: "/learn-together", title: "Learn Together", about: "Free sessions and events Incial runs for the community." },
   { path: "/careers", title: "Careers", about: "Open roles and what it is like to work at Incial." },
-  { path: "/#contact", title: "Contact", about: "Email, phone, WhatsApp and the project enquiry form." },
+  { path: "/contact", title: "Contact", about: "Email, phone, WhatsApp and the project enquiry form." },
+  { path: "/terms", title: "Terms of Use", about: "The terms for using this website." },
+  { path: "/privacy", title: "Privacy Policy", about: "What personal information the website collects and why." },
 ];
 
 /** Social profiles that identify the business (a chat link such as WhatsApp is not a profile). */
@@ -85,14 +87,31 @@ export function siteJsonLd(site: SiteContent): string {
   return JSON.stringify(graph).replace(/</g, "\\u003c");
 }
 
-interface AgentData {
+export interface AgentData {
   site: SiteContent;
   cases: { slug: string; title: string; category: string }[];
-  products: { name: string; tagline: string; url: string }[];
+  products: { name: string; tagline: string; url: string; category?: string }[];
   posts: { slug: string; title: string }[];
 }
 
-async function loadAgentData(): Promise<AgentData> {
+/** How long the summaries' data is reused before it is read again (the MCP endpoint can be busy). */
+const AGENT_DATA_TTL_MS = 5 * 60 * 1000;
+let agentDataCache: { at: number; data: Promise<AgentData> } | null = null;
+
+/** Everything the agent summaries describe, read from the content store (reused for a few minutes). */
+export function loadAgentData(): Promise<AgentData> {
+  const now = Date.now();
+  if (agentDataCache && now - agentDataCache.at < AGENT_DATA_TTL_MS) return agentDataCache.data;
+  const data = readAgentData();
+  agentDataCache = { at: now, data };
+  // a failed read is not kept: the next request tries again
+  data.catch(() => {
+    if (agentDataCache?.data === data) agentDataCache = null;
+  });
+  return data;
+}
+
+async function readAgentData(): Promise<AgentData> {
   const [site, caseStudies, productsRecord, blogs] = await Promise.all([
     loadSiteDetails(),
     loadCaseStudiesData(),
@@ -106,9 +125,77 @@ async function loadAgentData(): Promise<AgentData> {
     cases: caseStudies.cases.map(({ slug, title, category }) => ({ slug, title, category })),
     products: (productsRecord?.data.products ?? [])
       .filter((product) => product.available)
-      .map((product) => ({ name: product.name, tagline: product.tagline, url: product.tryUrl })),
+      .map((product) => ({
+        name: product.name,
+        // the product's own first paragraph (its tagline is often just "by Incial")
+        tagline: firstParagraph(product.description) || product.tagline,
+        url: product.tryUrl,
+        category: product.category,
+      })),
     posts: Array.from(posts, ([slug, title]) => ({ slug, title })),
   };
+}
+
+/**
+ * The home page's own JSON-LD: the services Incial offers, its software products and its case
+ * studies, each tied to the organisation described on every page.
+ */
+export async function homeJsonLd(): Promise<string> {
+  const data = await loadAgentData();
+  const provider = { "@id": `${SITE_URL}/#organization` };
+  const graph = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${SITE_URL}/#webpage`,
+        url: SITE_URL,
+        name: `${SITE_NAME}: ${SITE_TAGLINE}`,
+        description: SITE_DESCRIPTION,
+        isPartOf: { "@id": `${SITE_URL}/#website` },
+        about: provider,
+      },
+      ...SERVICE_PILLARS.map((pillar) => ({
+        "@type": "Service",
+        "@id": absoluteUrl(`/services/${pillar.slug}#service`),
+        name: pillar.label,
+        serviceType: pillar.label,
+        description: pillar.summary,
+        url: absoluteUrl(`/services/${pillar.slug}`),
+        provider,
+        areaServed: "Worldwide",
+      })),
+      ...data.products.map((product) => ({
+        "@type": "SoftwareApplication",
+        name: product.name,
+        description: product.tagline,
+        applicationCategory: "BusinessApplication",
+        ...(product.category ? { applicationSubCategory: product.category } : {}),
+        operatingSystem: "Web",
+        ...(product.url ? { url: product.url } : {}),
+        publisher: provider,
+      })),
+      {
+        "@type": "ItemList",
+        name: "Case studies",
+        itemListElement: data.cases.map((study, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: study.title,
+          url: absoluteUrl(`/case-studies/${study.slug}`),
+        })),
+      },
+    ],
+  };
+  // "<" escaped so content can never close the script tag it is written into
+  return JSON.stringify(graph).replace(/</g, "\\u003c");
+}
+
+/** A product description's opening paragraph, at most one sentence-sized line for summaries. */
+function firstParagraph(description: string | string[]): string {
+  const first = (Array.isArray(description) ? description[0] : description) ?? "";
+  const line = first.replace(/\s+/g, " ").trim();
+  return line.length > 220 ? `${line.slice(0, 217).trimEnd()}...` : line;
 }
 
 /** Text from the content store on one line, so it cannot break the Markdown around it. */
@@ -156,6 +243,7 @@ export async function buildLlmsTxt(): Promise<string> {
     "",
     `- [Home page in Markdown](${absoluteUrl("/index.md")})`,
     `- [Sitemap](${absoluteUrl("/sitemap.xml")})`,
+    `- [MCP server card](${absoluteUrl("/mcp/server-card")}): read-only MCP tools at ${absoluteUrl("/mcp")}`,
     ...data.posts.map((post) => `- [${inline(post.title)}](${absoluteUrl(`/blogs/${post.slug}`)})`),
     "",
   ].join("\n");

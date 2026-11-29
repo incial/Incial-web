@@ -72,7 +72,7 @@ export default function WebMcpTools({ contact, pages, services }: WebMcpToolsPro
         description: "Get Incial's contact details: email, phone, WhatsApp link, location and the contact page address.",
         inputSchema: NO_INPUT,
         annotations: { readOnlyHint: true },
-        execute: async () => textResult({ ...contact, contactPage: absolute("/#contact") }),
+        execute: async () => textResult({ ...contact, contactPage: absolute("/contact") }),
       },
       {
         name: "list_services",
