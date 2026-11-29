@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import MediaPicker from "@/components/admin/media/MediaPicker";
+import { LOGO_GUIDANCE, isLogoFolder } from "@/lib/logoRules";
+import { prepareLogo } from "@/lib/prepareLogo";
 import {
   UploadCloud,
   X,
@@ -28,6 +30,8 @@ export default function ImageUpload({
   kind = "image",
 }: ImageUploadProps) {
   const isVideo = kind === "video";
+  // client logos follow one standard (checked and trimmed before upload) so the logo wall stays even
+  const isLogo = !isVideo && Boolean(folder && isLogoFolder(folder));
   const [pickerOpen, setPickerOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -90,7 +94,16 @@ export default function ImageUpload({
     }
   };
 
-  const uploadFile = async (file: File) => {
+  const uploadFile = async (chosen: File) => {
+    let file = chosen;
+    if (isLogo) {
+      const prepared = await prepareLogo(chosen);
+      if (!prepared.ok) {
+        setError(prepared.error);
+        return;
+      }
+      file = prepared.file;
+    }
     if (isVideo ? !/^video\/(mp4|webm)$/.test(file.type) : !file.type.startsWith("image/")) {
       setError(isVideo ? "Please select an MP4 or WebM video." : "Please select an image file.");
       return;
@@ -323,10 +336,11 @@ export default function ImageUpload({
         type="file"
         ref={fileInputRef}
         onChange={handleFileChange}
-        accept={isVideo ? "video/mp4, video/webm" : "image/jpeg, image/png, image/webp, image/gif, image/avif"}
+        accept={isVideo ? "video/mp4, video/webm" : isLogo ? "image/png, image/svg+xml, image/webp" : "image/jpeg, image/png, image/webp, image/gif, image/avif"}
         className="hidden"
       />
 
+      {isLogo && !error && <p className="mt-1 text-xs text-muted">{LOGO_GUIDANCE}</p>}
       {error && <p className="text-xs text-danger mt-1">{error}</p>}
     </div>
   );

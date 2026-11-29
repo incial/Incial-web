@@ -18,6 +18,14 @@ const HOLD_CLASS = "[--hold:20dvh] md:[--hold:50dvh]";
 /** How long the glide onto the section takes when a quick flick is caught, in seconds. */
 const CATCH_S = 0.55;
 
+/** The phone layout's four phrases, each with its place in the reveal sequence. */
+const PHONE_LINES = [
+  { text: "Branding,", start: "line1TextStart", trigger: "box1Trigger" },
+  { text: "Technology &", start: "line2TextStart", trigger: "box2Trigger" },
+  { text: "Experiences", start: "line3TextStart", trigger: "box3Trigger" },
+  { text: "That Scale.", start: "line4TextStart", trigger: "box4Trigger" },
+] as const;
+
 const SLIDE_EASE = [0.76, 0, 0.24, 1] as const;
 const LETTER_BOUNCE = { type: "spring", stiffness: 780, damping: 18, mass: 0.3 } as const;
 const ICON_SPRING = { type: "spring", stiffness: 480, damping: 18, mass: 0.45 } as const;
@@ -98,6 +106,8 @@ interface EditorialPhotoFrameProps {
   tilt?: number;
   /** The photos it rotates through (edited at /admin/home). */
   photos: readonly HomePhoto[];
+  /** The frame's height and corners; by default a box as tall as the lettering, inline with it. */
+  boxClass?: string;
 }
 
 /**
@@ -111,6 +121,7 @@ function EditorialPhotoFrame({
   reduced,
   tilt = -2,
   photos,
+  boxClass = "h-[0.82em] rounded-[0.07em]",
 }: EditorialPhotoFrameProps) {
   const frameRef = useRef<HTMLSpanElement>(null);
   const [photoIndex, setPhotoIndex] = useState(() => initialIndex % photos.length);
@@ -166,7 +177,7 @@ function EditorialPhotoFrame({
       transition={reduced ? { duration: 0 } : ICON_SPRING}
       className={`block flex-1 will-change-transform ${minWidthClass}`}
     >
-      <span className="relative block h-[0.82em] w-full overflow-hidden rounded-[0.07em] bg-[#151716] shadow-[0_14px_32px_-18px_rgba(0,0,0,0.35)]">
+      <span className={`relative block w-full overflow-hidden bg-[#151716] shadow-[0_14px_32px_-18px_rgba(0,0,0,0.35)] ${boxClass}`}>
         <AnimatePresence initial={false}>
           <motion.span
             key={current.src}
@@ -181,7 +192,7 @@ function EditorialPhotoFrame({
               alt=""
               fill
               loading="eager"
-              sizes="(max-width: 768px) 180px, 420px"
+              sizes="(max-width: 768px) 92vw, 420px"
               style={{ objectPosition: current.position }}
               className="object-cover grayscale contrast-[1.1]"
             />
@@ -364,13 +375,13 @@ export default function HomeFutureNetwork() {
       <LiquidSeamWave topColor="#000000" bottomColor="#ffffff" />
       {/* a short hold: the section stays on screen for half a screen of scrolling, so a quick scroll
           still shows it before the services cards arrive (no sliding sheet; the page simply pauses) */}
-      <div ref={holdRef} className={`relative z-20 bg-white ${HOLD_CLASS}`} style={{ height: "calc(100dvh + var(--hold))" }}>
+      <div ref={holdRef} className={`relative z-20 bg-white ${HOLD_CLASS} md:h-[calc(100dvh+var(--hold))]`}>
       <section
         ref={sectionRef}
         id="services"
         data-tone="light"
         aria-labelledby="services-editorial-heading"
-        className="sticky top-0 isolate flex h-dvh flex-col items-center justify-center overflow-x-clip bg-white px-5 py-[clamp(7rem,13dvh,12rem)] text-[#151716] md:px-16 lg:px-20"
+        className="relative isolate flex flex-col items-center justify-center overflow-x-clip bg-white px-5 py-[clamp(5rem,12dvh,7rem)] text-[#151716] md:sticky md:top-0 md:h-dvh md:px-16 md:py-[clamp(7rem,13dvh,12rem)] lg:px-20"
       >
         {/* the same box as the services section's content (same side padding, 1280px cap), so the
             grid drawn around it lines up with the services grid below and reads as one continuous grid */}
@@ -383,8 +394,7 @@ export default function HomeFutureNetwork() {
           {/* Invisible rectangular bounding box aligning all 4 rows flush left and right */}
           <div
             aria-hidden="true"
-            // a little larger on phones, where the desktop scale leaves the lines small in a wide frame
-            className="inline-flex w-fit max-w-full flex-col items-stretch gap-y-[0.16em] font-sans font-medium leading-[1.02] tracking-[-0.04em] text-[#151716] text-[clamp(1.9rem,0.85rem+6vw,2.7rem)] md:text-[clamp(1.65rem,0.6rem+5.5vw,7.1rem)]"
+            className="hidden w-fit max-w-full flex-col items-stretch gap-y-[0.16em] font-sans font-medium leading-[1.02] tracking-[-0.04em] text-[#151716] md:inline-flex md:text-[clamp(1.65rem,0.6rem+5.5vw,7.1rem)]"
           >
             {/* Line 1: Branding, [photo] */}
             <div className="flex w-full items-center justify-between gap-x-[0.22em] whitespace-nowrap">
@@ -468,6 +478,31 @@ export default function HomeFutureNetwork() {
                 <LogoChip lit={lit > STEP.logoTrigger} reduced={reduced} />
               </span>
             </div>
+          </div>
+
+          {/* Phones: each phrase large and centred on its own line, with the photo frame scaled in em so
+              typography and imagery stay in alignment across every mobile/small-tablet width */}
+          <div
+            aria-hidden="true"
+            className="flex w-full flex-col items-center gap-y-[0.46em] font-sans text-[clamp(2.55rem,13.6vw,6.2rem)] font-medium leading-[1.02] tracking-[-0.045em] text-[#151716] md:hidden"
+          >
+            {PHONE_LINES.map((line, index) => (
+              <div key={line.text} className="flex w-full flex-col items-center gap-y-[0.26em]">
+                <p className="inline-flex items-baseline whitespace-nowrap text-center">
+                  <LetterRun text={line.text} startIndex={STEP[line.start]} lit={lit} reduced={reduced} />
+                  {index === PHONE_LINES.length - 1 && <LogoChip lit={lit > STEP.logoTrigger} reduced={reduced} />}
+                </p>
+                <EditorialPhotoFrame
+                  photos={letteringPhotos}
+                  initialIndex={index}
+                  minWidthClass="w-full"
+                  lit={lit > STEP[line.trigger]}
+                  reduced={reduced}
+                  tilt={index % 2 === 0 ? -1 : 1}
+                  boxClass="h-[1.45em] rounded-[0.18em]"
+                />
+              </div>
+            ))}
           </div>
         </div>
       </section>

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { S3_ROOT, describeStorageError, getS3Config, publicUrlFor } from "@/lib/s3";
 import { putFile } from "@/lib/mediaStore";
-import { checkClientLogoDimensions, checkFile, cleanFolder } from "@/lib/uploadRules";
+import { isLogoFolder } from "@/lib/logoRules";
+import { checkClientLogo, checkFile, cleanFolder } from "@/lib/uploadRules";
 import { validateAdminAuth } from "@/lib/adminAuth";
 
 /** Stores one uploaded file in S3 under incial-web/<folder>/ with a unique name and returns its address. */
@@ -25,9 +26,11 @@ export async function POST(req: NextRequest) {
     if (folder === null) return NextResponse.json({ error: "Invalid folder." }, { status: 400 });
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    if (!check.isVideo && (folder === "clients" || folder.startsWith("clients/"))) {
-      const dimCheck = checkClientLogoDimensions(buffer, file.type);
-      if (!dimCheck.ok) return NextResponse.json({ error: dimCheck.error }, { status: dimCheck.status });
+    // client logos follow one standard so the logo wall stays even (lib/logoRules.ts)
+    if (isLogoFolder(folder)) {
+      if (check.isVideo) return NextResponse.json({ error: "Client logos must be images." }, { status: 400 });
+      const logoCheck = checkClientLogo(buffer, file.type);
+      if (!logoCheck.ok) return NextResponse.json({ error: logoCheck.error }, { status: logoCheck.status });
     }
 
     const config = getS3Config();

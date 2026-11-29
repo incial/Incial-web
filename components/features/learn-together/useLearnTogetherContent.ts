@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { fetchCachedJson } from "@/lib/publicCache";
 import { normalizeImageUrl } from "@/lib/imageUtils";
 import type { LearnTogetherData } from "@/lib/dataLoader";
@@ -27,7 +28,8 @@ function tidy(data: LearnTogetherData): LearnTogetherData {
 /**
  * The admin-edited LearnTogether content (gallery, events, testimonials, numbers, community link,
  * the session open for registration),
- * or null until it has loaded (or when there is none).
+ * or null until it has loaded (or when there is none). Once it arrives and its sections are on the
+ * page, every ScrollTrigger below them is re-measured.
  */
 export function useLearnTogetherContent(): LearnTogetherData | null {
   const [content, setContent] = useState<LearnTogetherData | null>(null);
@@ -45,6 +47,17 @@ export function useLearnTogetherContent(): LearnTogetherData | null {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!content) return;
+    // the new sections (one of them pinned) sit above triggers made earlier, so order them by
+    // position on the page before measuring again
+    const frame = requestAnimationFrame(() => {
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [content]);
 
   return content;
 }

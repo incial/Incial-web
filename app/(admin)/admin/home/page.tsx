@@ -90,8 +90,8 @@ export default function HomeAdminPage() {
 
       <div className="flex flex-col gap-6">
         <Panel
-          title={`Lettering photos (${current.letteringPhotos.length})`}
-          description='The small photos inside "Branding, Technology & Experiences That Scale." They swap at random, so add at least four.'
+          title={`“Branding, Technology & Experiences That Scale.” photos (${current.letteringPhotos.length})`}
+          description="The photos set into that heading on the home page. Its four frames each show one of these and swap to another every second or two, so add at least four. Upload, replace or remove them here, then save."
           actions={<AddButton label="Add photo" onPress={() => change({ letteringPhotos: [...current.letteringPhotos, { id: newId(), src: "", position: "center" }] })} />}
         >
           {current.letteringPhotos.length === 0 ? (

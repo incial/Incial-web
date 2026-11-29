@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Crosshair } from "@/components/ui/GridFrame";
 import SkeletonBlock from "@/components/ui/SkeletonBlock";
 import SkeletonImage from "@/components/ui/SkeletonImage";
+import { balancedLogoBox } from "@/lib/logoRules";
 import type { Client } from "@/lib/dataLoader";
 import { useClientsData } from "@/lib/useClientsData";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
@@ -33,17 +34,29 @@ function fillRow(row: ReadonlyArray<Client>): Client[] {
   return Array.from({ length: copies }, () => row).flat();
 }
 
+/**
+ * One logo in its fixed slot. Once the picture loads, it is drawn at a size worked out from its
+ * shape (lib/logoRules.ts) so every logo carries the same visual weight: a long wordmark and a
+ * compact mark read as equals. Until then it simply fits the slot.
+ */
 function ClientLogo({ client, eager }: { client: Client; eager: boolean }) {
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   return (
     <div className="group relative mx-6 flex h-20 w-48 shrink-0 items-center justify-center sm:mx-8 sm:h-24 sm:w-60 md:mx-10 md:h-28 md:w-68">
-      <SkeletonImage
-        src={client.src}
-        alt={client.name}
-        fill
-        sizes="(max-width: 640px) 12rem, (max-width: 768px) 15rem, 17rem"
-        loading={eager ? "eager" : "lazy"}
-        className="pointer-events-none object-contain object-center opacity-80 [filter:grayscale(1)_contrast(1.1)] [mix-blend-mode:multiply] transition-[filter,opacity,scale] duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:[filter:grayscale(0)_contrast(1)]"
-      />
+      <span className="relative block h-full w-full" style={box ? { width: `${box.width * 100}%`, height: `${box.height * 100}%` } : undefined}>
+        <SkeletonImage
+          src={client.src}
+          alt={client.name}
+          fill
+          sizes="(max-width: 640px) 12rem, (max-width: 768px) 15rem, 17rem"
+          loading={eager ? "eager" : "lazy"}
+          onLoad={(event) => {
+            const { naturalWidth, naturalHeight } = event.currentTarget;
+            if (naturalWidth > 0 && naturalHeight > 0) setBox(balancedLogoBox(naturalWidth / naturalHeight));
+          }}
+          className="pointer-events-none object-contain object-center opacity-80 [filter:grayscale(1)_contrast(1.1)] [mix-blend-mode:multiply] transition-[filter,opacity,scale] duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:[filter:grayscale(0)_contrast(1)]"
+        />
+      </span>
     </div>
   );
 }

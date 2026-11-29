@@ -34,6 +34,11 @@ interface ShaderHeroProps {
   decoration?: ReactNode;
 }
 
+/** The shorter band: a little lower on phones (below 768px), so more of the page shows under it. */
+const COMPACT_HEIGHT = "h-[46dvh] min-h-[27rem] pt-20 md:h-[56dvh] md:min-h-[34rem] md:pt-24";
+/** The full-screen opening: slightly short of the screen on phones, the whole screen from 768px. */
+const FULL_HEIGHT = "h-[84dvh] min-h-[28rem] md:h-dvh";
+
 function ramp(value: number, from: number, to: number): number {
   return Math.min(1, Math.max(0, (value - from) / (to - from)));
 }
@@ -77,7 +82,7 @@ export default function ShaderHero({
       ref={ref}
       data-tone="dark"
       style={{ ["--hero-curve" as string]: curve }}
-      className={`relative z-10 flex ${compact ? "h-[56dvh] min-h-[34rem] pt-24" : "h-dvh min-h-[28rem]"} flex-col items-center justify-center overflow-hidden bg-black px-6 pb-[14dvh] text-center text-white [border-bottom-left-radius:50%_var(--hero-curve)] [border-bottom-right-radius:50%_var(--hero-curve)]`}
+      className={`relative z-10 flex ${compact ? COMPACT_HEIGHT : FULL_HEIGHT} flex-col items-center justify-center overflow-hidden bg-black px-6 pb-[10dvh] text-center text-white md:pb-[14dvh] [border-bottom-left-radius:50%_var(--hero-curve)] [border-bottom-right-radius:50%_var(--hero-curve)]`}
     >
       {/* the visible breadcrumbs, as structured data for search results */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd(breadcrumbs, pathname) }} />

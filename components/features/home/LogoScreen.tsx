@@ -54,16 +54,6 @@ export default function LogoScreen({
         transition={{ duration: 0.5 }}
         className="relative flex h-full w-full items-center justify-center"
       >
-        {/* Left Button (hidden on mobile, kept for structure matching) */}
-        <motion.div
-          initial={{ x: -50, opacity: skipAnimation ? 1 : 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={skipAnimation ? { duration: 0 } : { delay: 2.5 }}
-          className="absolute left-[10%] hidden md:block"
-        >
-          <LiquidButton href="/about" className="px-7 py-2.5 text-[13px]">About Us</LiquidButton>
-        </motion.div>
-
         {/* Inner Logo Wrapper: scaled and shifted upwards by 38px to stay perfectly centered */}
         <motion.div
           className="relative flex w-[88vw] max-w-[390px] aspect-square items-center justify-center"
@@ -125,14 +115,18 @@ export default function LogoScreen({
           </motion.div>
         </motion.div>
 
-        {/* Right Button (hidden on mobile, kept for structure matching) */}
+        {/* About Us and Our Works, the desktop's two buttons, stacked in two rows of equal width just
+            under the logo (placed from the logo's own size: half of it below the centre, less the
+            logo's 38px lift) */}
         <motion.div
-          initial={{ x: 50, opacity: skipAnimation ? 1 : 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={skipAnimation ? { duration: 0 } : { delay: 2.5 }}
-          className="absolute right-[10%] hidden md:block"
+          initial={{ y: 16, opacity: skipAnimation ? 1 : 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={skipAnimation ? { duration: 0 } : { delay: 2.5, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className="absolute inset-x-0 flex flex-col items-center gap-3 px-6"
+          style={{ top: "calc(50% + min(44vw, 195px) - 38px + 0.25rem)" }}
         >
-          <LiquidButton href="/pdf/Brochure.pdf" className="px-7 py-2.5 text-[13px]">Our Works</LiquidButton>
+          <LiquidButton href="/about" className="w-44 py-3 text-[13px]">About Us</LiquidButton>
+          <LiquidButton href="/pdf/Brochure.pdf" className="w-44 py-3 text-[13px]">Our Works</LiquidButton>
         </motion.div>
       </motion.div>
     );
