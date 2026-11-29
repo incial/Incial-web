@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import Image from "next/image";
 import { Crosshair } from "@/components/ui/GridFrame";
 import SkeletonBlock from "@/components/ui/SkeletonBlock";
-import SkeletonImage from "@/components/ui/SkeletonImage";
-import { balancedLogoBox } from "@/lib/logoRules";
+import { LOGO_BOX, fitInLogoBox } from "@/lib/logoRules";
+import { inspectLogo, type LogoInspection } from "@/lib/logoInspect";
+import { normalizeImageUrl } from "@/lib/imageUtils";
 import type { Client } from "@/lib/dataLoader";
 import { useClientsData } from "@/lib/useClientsData";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
@@ -34,29 +36,84 @@ function fillRow(row: ReadonlyArray<Client>): Client[] {
   return Array.from({ length: copies }, () => row).flat();
 }
 
+/** The shared look of a logo on the wall: grey and soft until hovered. */
+const LOGO_INK =
+  "opacity-80 [filter:grayscale(1)_contrast(1.1)] [mix-blend-mode:multiply] transition-[filter,opacity,scale] duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:[filter:grayscale(0)_contrast(1)]";
+
 /**
- * One logo in its fixed slot. Once the picture loads, it is drawn at a size worked out from its
- * shape (lib/logoRules.ts) so every logo carries the same visual weight: a long wordmark and a
- * compact mark read as equals. Until then it simply fits the slot.
+ * A client shown by name, set as a wordmark, for a logo that does not fit the wall (the wrong
+ * shape, or a coloured box around it) until a proper version is uploaded. Same weight and grey as
+ * the logos, so it reads as part of the row.
+ */
+function ClientWordmark({ name }: { name: string }) {
+  return (
+    <span
+      className={`line-clamp-2 block max-w-full px-2 text-center font-sans text-[1.15rem] font-bold uppercase leading-tight tracking-[0.03em] text-[#151716] sm:text-[clamp(1.4rem,1.15rem+0.9vw,2.1rem)] ${LOGO_INK}`}
+    >
+      {name}
+    </span>
+  );
+}
+
+/**
+ * One logo in its fixed slot. The logo is checked once it loads (lib/logoInspect.ts): its artwork is
+ * drawn cropped to itself (empty margins and a white background ignored) and fitted into the wall's
+ * logo box, the size MIRACO's logo is shown at (lib/logoRules.ts), so logos of the standard shape all
+ * match. A logo of another shape, or one that does not load, is shown as the client's name; the admin
+ * flags it and asks for a horizontal version.
  */
 function ClientLogo({ client, eager }: { client: Client; eager: boolean }) {
-  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  // undefined while it is being checked, null when it could not be loaded
+  const [inspection, setInspection] = useState<LogoInspection | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    void inspectLogo(client.src).then((result) => {
+      if (!cancelled) setInspection(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [client.src]);
+
+  const usable = inspection?.usable ?? false;
+  const fit = inspection && usable ? fitInLogoBox(inspection.aspect) : null;
+  const crop = inspection?.crop;
+
   return (
-    <div className="group relative mx-4 flex h-14 w-36 shrink-0 items-center justify-center sm:mx-8 sm:h-24 sm:w-60 md:mx-10 md:h-28 md:w-68">
-      <span className="relative block h-full w-full" style={box ? { width: `${box.width * 100}%`, height: `${box.height * 100}%` } : undefined}>
-        <SkeletonImage
-          src={client.src}
-          alt={client.name}
-          fill
-          sizes="(max-width: 640px) 12rem, (max-width: 768px) 15rem, 17rem"
-          loading={eager ? "eager" : "lazy"}
-          onLoad={(event) => {
-            const { naturalWidth, naturalHeight } = event.currentTarget;
-            if (naturalWidth > 0 && naturalHeight > 0) setBox(balancedLogoBox(naturalWidth / naturalHeight));
-          }}
-          className="pointer-events-none object-contain object-center opacity-80 [filter:grayscale(1)_contrast(1.1)] [mix-blend-mode:multiply] transition-[filter,opacity,scale] duration-500 group-hover:scale-105 group-hover:opacity-100 group-hover:[filter:grayscale(0)_contrast(1)]"
-        />
-      </span>
+    <div className="group relative mx-1 flex h-20 w-48 shrink-0 items-center justify-center sm:mx-8 sm:h-24 sm:w-60 md:mx-10 md:h-28 md:w-68">
+      {inspection === undefined ? (
+        <span aria-hidden className="block h-1/2 w-2/3 rounded-md bg-black/[0.04]" />
+      ) : fit && crop ? (
+        // the logo box (the size MIRACO's logo is shown at), with the artwork fitted inside it; the
+        // picture is scaled and shifted so only its artwork shows
+        <span className="flex items-center justify-center" style={{ width: `${LOGO_BOX.width * 100}%`, height: `${LOGO_BOX.height * 100}%` }}>
+          <span className="relative block overflow-hidden" style={{ width: `${fit.width * 100}%`, height: `${fit.height * 100}%` }}>
+            {/* the whole picture, scaled up and shifted so its artwork lines up with the box above
+                (next/image's `fill` always fills its parent, so this wrapper carries the size) */}
+            <span
+              className="absolute block"
+              style={{
+                width: `${100 / crop.width}%`,
+                height: `${100 / crop.height}%`,
+                left: `${(-crop.left / crop.width) * 100}%`,
+                top: `${(-crop.top / crop.height) * 100}%`,
+              }}
+            >
+              <Image
+                src={normalizeImageUrl(client.src)}
+                alt={client.name}
+                fill
+                unoptimized
+                loading={eager ? "eager" : "lazy"}
+                sizes="(max-width: 640px) 12rem, (max-width: 768px) 15rem, 17rem"
+                className={`pointer-events-none object-fill ${LOGO_INK}`}
+              />
+            </span>
+          </span>
+        </span>
+      ) : (
+        <ClientWordmark name={client.name} />
+      )}
     </div>
   );
 }
@@ -139,18 +196,18 @@ export default function HomeClients() {
     >
       <ClientsGrid />
 
-      <h2 className="mb-8 px-6 text-center text-[clamp(1.35rem,1rem+1.5vw,2.25rem)] font-medium leading-[1.15] tracking-[-0.03em] text-[#151716]/85 sm:mb-20 md:mb-24 lg:mb-28">
+      <h2 className="mb-12 px-6 text-center text-[clamp(1.85rem,8.5vw,2.4rem)] font-medium sm:text-[clamp(1.35rem,1rem+1.5vw,2.25rem)] leading-[1.15] tracking-[-0.03em] text-[#151716]/85 sm:mb-20 md:mb-24 lg:mb-28">
         {heading}
       </h2>
 
       {!data ? (
-        <div aria-hidden className="flex w-full flex-col gap-6 sm:gap-14" style={MASK_STYLE}>
+        <div aria-hidden className="flex w-full flex-col gap-10 sm:gap-14" style={MASK_STYLE}>
           {[0, 1].map((row) => (
             <div key={row} className="flex items-center overflow-hidden">
               {Array.from({ length: SKELETON_COUNT }, (_, index) => (
                 <div
                   key={index}
-                  className="mx-4 h-14 w-36 shrink-0 overflow-hidden rounded bg-black/5 sm:mx-8 sm:h-24 sm:w-60 md:mx-10 md:h-28 md:w-68"
+                  className="mx-1 h-20 w-48 shrink-0 overflow-hidden rounded bg-black/5 sm:mx-8 sm:h-24 sm:w-60 md:mx-10 md:h-28 md:w-68"
                 >
                   <SkeletonBlock />
                 </div>
@@ -159,7 +216,7 @@ export default function HomeClients() {
           ))}
         </div>
       ) : (
-        <div className="flex w-full flex-col gap-6 overflow-hidden sm:gap-14" style={MASK_STYLE}>
+        <div className="flex w-full flex-col gap-10 overflow-hidden sm:gap-14" style={MASK_STYLE}>
           {rows.map((row, rowIndex) => {
             const items = fillRow(row);
             const duration = (items.length * ITEM_WIDTH_PX) / PIXELS_PER_SECOND;
