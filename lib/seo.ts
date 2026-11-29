@@ -4,9 +4,9 @@
  * Client-safe (it only reads the public NEXT_PUBLIC_SITE_URL).
  */
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://incial.com").replace(/\/+$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://incial.in").replace(/\/+$/, "");
 
-/** An absolute address on this site for a path ("/about" → "https://incial.com/about"). */
+/** An absolute address on this site for a path ("/about" → "https://incial.in/about"). */
 export function absoluteUrl(path: string): string {
   return path.startsWith("http") ? path : `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }

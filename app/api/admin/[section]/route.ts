@@ -552,6 +552,9 @@ export async function PUT(
       revalidatePath("/careers");
     }
     revalidatePath("/");
+    // the agent summaries list services, products, case studies, posts and contact details
+    revalidatePath("/llms.txt");
+    revalidatePath("/index.md");
 
     const res = NextResponse.json({ ok: true });
     res.cookies.set("incial_cms_v", String(Date.now()), {

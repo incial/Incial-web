@@ -1,6 +1,26 @@
 "use client";
 
+import Link from "next/link";
 import { useSiteContent } from "@/lib/useSiteContent";
+
+/** The company pages every footer links to (also how agents find the about and contact pages). */
+const FOOTER_LINKS = [
+  { href: "/about", label: "About" },
+  { href: "/careers", label: "Careers" },
+  { href: "/#contact", label: "Contact" },
+] as const;
+
+function FooterLinks({ className }: { className: string }) {
+  return (
+    <nav aria-label="Company" className={className}>
+      {FOOTER_LINKS.map((link) => (
+        <Link key={link.href} href={link.href} className="underline-offset-4 transition-opacity hover:underline hover:opacity-100 focus-visible:underline">
+          {link.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 interface FooterProps {
   noPadding?: boolean;
@@ -19,6 +39,7 @@ export default function Footer({ noPadding = false }: FooterProps) {
             <span className="text-xs font-light italic leading-tight text-gray-400">Location:</span>
             <span className="text-[13px] leading-snug">{contact.location}</span>
           </div>
+          <FooterLinks className="flex gap-4 text-[13px]" />
         </div>
 
         {/* Desktop layout */}
@@ -28,7 +49,7 @@ export default function Footer({ noPadding = false }: FooterProps) {
             <span>{contact.location}</span>
           </div>
           <div className="text-2xl font-bold tracking-tight text-center">incial</div>
-          <div className="w-full"></div>
+          <FooterLinks className="flex justify-end gap-6 text-sm" />
         </div>
       </div>
     </footer>
