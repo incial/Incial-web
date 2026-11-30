@@ -5,19 +5,19 @@ import { rotatingWords } from "@/lib/constants";
 import BackgroundCircle from "./BackgroundCircle";
 import RotatingText from "./RotatingText";
 
-/** The globe part (the three words, then the sweep) takes about 1.5 s in all. */
-const WORD_INTERVAL_MS = 330;
+/** The globe part (the three words, then the sweep) takes about 2.8 s in all. */
+const WORD_INTERVAL_MS = 650;
 /** "Beyond." holds a little longer, so the globe finishes rising and is seen. */
-const LAST_WORD_HOLD_MS = 420;
+const LAST_WORD_HOLD_MS = 850;
 /** After a gesture jumps to the last word, how long before another gesture may end the intro. */
-const LAST_WORD_MIN_MS = 250;
+const LAST_WORD_MIN_MS = 400;
 /** How long the black takes to sweep away (ms). */
-const EXIT_MS = 450;
+const EXIT_MS = 800;
 /** How long the words take to lift away as the sweep starts (ms). */
-const TEXT_EXIT_MS = 300;
+const TEXT_EXIT_MS = 500;
 /** How long the words take to fade in once the greetings end (well inside the first word's turn). */
-const TEXT_ENTER_MS = 200;
-const EXIT_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
+const TEXT_ENTER_MS = 400;
+const EXIT_EASE = "cubic-bezier(0.76, 0, 0.24, 1)";
 
 /** Phones and touch tablets draw a lighter globe (fewer dots, fewer frames). */
 const COMPACT_QUERY = "(max-width: 768px), (pointer: coarse)";

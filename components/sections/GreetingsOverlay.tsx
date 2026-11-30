@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { greetings } from "@/lib/constants";
 
 /** How long each greeting shows, fading in and out (ms). */
-const GREETING_STEP_MS = 320;
+const GREETING_STEP_MS = 440;
 /** How long the whole sequence runs (ms); the fallback when the browser cannot report its end. */
 const GREETINGS_TOTAL_MS = greetings.length * GREETING_STEP_MS;
 

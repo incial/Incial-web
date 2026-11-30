@@ -22,7 +22,7 @@ const PEEK = 0.05;
 /** Where the globe's centre ends up behind the text (share of height from the top). */
 const REST_CENTER = 0.54;
 /** How long each step of the rise takes (ms). */
-const RISE_MS = 380;
+const RISE_MS = 700;
 
 /** The screen size as "width x height" (a string, so an unchanged size reads as the same value). */
 function readViewport(): string {

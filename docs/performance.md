@@ -22,7 +22,7 @@
     dots, 88 KB, 21 KB compressed) and `globe-dots-lite.json` for phones and touch tablets (about
     3,900 dots, 35 KB, 9 KB compressed). Regenerate them with `node scripts/generate-globe-dots.mjs`
     when `land-dots.json` changes; that full file (192 KB) is only for the client world map.
-  - The whole opening (four greetings, the three words, the sweep) takes about 2.8 s after the first
+  - The whole opening (four greetings, the three words, the sweep) takes about 4 s after the first
     paint. Keep it that short: every extra word is time before the visitor sees the page.
 - **No idle animation on hidden elements**: the 792 hero glass tiles have no animation of their own;
   they only change when the pointer comes near.
