@@ -29,8 +29,6 @@ export interface StageColors {
   /** globe: ocean, edge, graticule, land outline and halftone dots */
   globeOcean: string;
   globeEdge: string;
-  globeGrid: string;
-  globeLand: string;
   globeDots: string;
   /** world map: land dots */
   mapLand: string;
@@ -49,8 +47,6 @@ const DARK: StageColors = {
   dust: ["#ffffff", "#c9ccd6", "#7db1ff"],
   globeOcean: "#000000",
   globeEdge: "rgba(100, 150, 255, 0.4)",
-  globeGrid: "rgba(100, 150, 255, 0.2)",
-  globeLand: "rgba(100, 150, 255, 0.6)",
   globeDots: "rgba(150, 200, 255, 0.8)",
   mapLand: "rgba(150, 200, 255, 0.5)",
 };
@@ -68,8 +64,6 @@ const LIGHT: StageColors = {
   dust: ["#151716", "#5d6472", "#2e6fe6"],
   globeOcean: "#ffffff",
   globeEdge: "rgba(30, 90, 210, 0.45)",
-  globeGrid: "rgba(30, 90, 210, 0.18)",
-  globeLand: "rgba(30, 90, 210, 0.55)",
   globeDots: "rgba(30, 95, 220, 0.75)",
   mapLand: "rgba(30, 90, 200, 0.4)",
 };

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import InfoPage, { LegalDocument } from "@/components/features/legal/InfoPage";
 import { loadSiteDetails } from "@/lib/agentContent";
+import { socialMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "What personal information incial.in collects, why, and how you can control it.",
   alternates: { canonical: "/privacy" },
-  openGraph: { title: "Privacy Policy", url: "/privacy" },
+  ...socialMetadata({ title: "Privacy Policy | Incial", url: "/privacy" }),
 };
 
 export const revalidate = 3600;

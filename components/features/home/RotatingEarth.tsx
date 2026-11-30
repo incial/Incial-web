@@ -1,291 +1,182 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useStageColors } from "@/lib/stageTone";
-import { geoGraticule, geoOrthographic, geoPath, type GeoPermissibleObjects } from "d3-geo";
-import { timer } from "d3-timer";
-import { loadLandDots, loadWorldOutline } from "@/lib/mapData";
+import {
+  buildDotTable,
+  drawGlobe,
+  globeDotsUrl,
+  LITE_FRAME_MS,
+  MAX_PIXEL_RATIO,
+  MAX_STEP_MS,
+  SPIN_PER_MS,
+  type DotTable,
+  type GlobeColors,
+  type GlobeWorkerMessage,
+} from "@/lib/globe";
 
 interface RotatingEarthProps {
-  width?: number;
-  height?: number;
   className?: string;
   /**
-   * The lighter globe for phones: every other dot (drawn a little larger, so it reads the same), no
-   * land outline download or grid, and 30 redraws a second instead of the screen's full rate.
+   * The lighter globe for phones and touch tablets: a sparser dots file (drawn a little larger, so
+   * it reads the same) and 30 redraws a second instead of the screen's full rate.
    */
   lite?: boolean;
 }
 
-/** In the lighter globe: keep one dot in this many, and redraw at most this often (ms). */
-const LITE_DOT_STEP = 2;
-const LITE_FRAME_MS = 1000 / 30;
+/** What the globe needs from the page: its size, and whether it should be turning. */
+interface GlobeDriver {
+  resize: (size: number, ratio: number) => void;
+  play: () => void;
+  pause: () => void;
+  dispose: () => void;
+}
 
-export default function RotatingEarth({
-  width = 800,
-  height = 600,
-  className = "",
-  lite = false,
-}: RotatingEarthProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+/**
+ * Draws in a background worker on an OffscreenCanvas, so the globe keeps turning smoothly while the
+ * page below loads and runs its scripts. Null when the browser cannot hand a canvas to a worker.
+ */
+function startWorkerGlobe(canvas: HTMLCanvasElement, colors: GlobeColors, lite: boolean): GlobeDriver | null {
+  if (typeof Worker === "undefined" || typeof canvas.transferControlToOffscreen !== "function") return null;
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL("./globe.worker.ts", import.meta.url));
+  } catch {
+    return null;
+  }
+  const send = (message: GlobeWorkerMessage, transfer: Transferable[] = []) => worker.postMessage(message, transfer);
+  const offscreen = canvas.transferControlToOffscreen();
+  send({ type: "init", canvas: offscreen, colors, lite, dotsUrl: globeDotsUrl(lite) }, [offscreen]);
+  return {
+    resize: (size, ratio) => send({ type: "resize", size, ratio }),
+    play: () => send({ type: "play" }),
+    pause: () => send({ type: "pause" }),
+    dispose: () => worker.terminate(),
+  };
+}
+
+/** The same globe drawn on the main thread, for browsers without OffscreenCanvas in workers. */
+function startMainThreadGlobe(canvas: HTMLCanvasElement, colors: GlobeColors, lite: boolean): GlobeDriver | null {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  let table: DotTable | null = null;
+  let size = 0;
+  let spin = 0;
+  let frame = 0;
+  let lastFrameAt = 0;
+  let lastDrawAt = 0;
+  let disposed = false;
+  const render = () => drawGlobe(ctx, size, table, spin, colors, lite);
+
+  fetch(globeDotsUrl(lite))
+    .then((response) => (response.ok ? response.json() : null))
+    .then((dots: unknown) => {
+      if (disposed) return;
+      table = buildDotTable(dots);
+      render();
+    })
+    // without the dots the globe is still drawn as a plain disc
+    .catch(() => undefined);
+
+  const tick = (now: number) => {
+    frame = requestAnimationFrame(tick);
+    spin += Math.min(now - lastFrameAt, MAX_STEP_MS) * SPIN_PER_MS;
+    lastFrameAt = now;
+    if (lite && now - lastDrawAt < LITE_FRAME_MS) return;
+    lastDrawAt = now;
+    render();
+  };
+
+  return {
+    resize: (next, ratio) => {
+      size = next;
+      canvas.width = Math.round(size * ratio);
+      canvas.height = Math.round(size * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      render();
+    },
+    play: () => {
+      if (frame) return;
+      lastFrameAt = performance.now();
+      frame = requestAnimationFrame(tick);
+    },
+    pause: () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    },
+    dispose: () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+    },
+  };
+}
+
+/**
+ * A halftone globe turning slowly: an ocean disc with a soft edge and the land as small dots. It
+ * turns only while on screen and the tab is visible, and holds still for visitors who prefer
+ * reduced motion. The canvas is created here (not rendered by React), because a canvas handed to a
+ * worker can never be handed over again, and React may run this effect twice on the same element.
+ */
+export default function RotatingEarth({ className = "", lite = false }: RotatingEarthProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState<string | null>(null);
   const colors = useStageColors();
 
   useEffect(() => {
-    if (!canvasRef.current) return;
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+    const canvas = document.createElement("canvas");
+    canvas.className = "relative block h-full w-full rounded-full bg-transparent";
+    canvas.setAttribute("aria-hidden", "true");
+    wrapper.appendChild(canvas);
 
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d")!;
-
-    let containerSize = 0;
-    let radius = 0;
-
-    // Create projection and path generator for Canvas
-    const projection = geoOrthographic()
-      .scale(1)
-      .translate([0, 0])
-      .clipAngle(90);
-
-    const path = geoPath().projection(projection).context(ctx);
-    const graticuleLines = geoGraticule()();
-
-    interface DotData {
-      lng: number;
-      lat: number;
-      visible: boolean;
+    const globeColors: GlobeColors = { ocean: colors.globeOcean, edge: colors.globeEdge, dots: colors.globeDots };
+    const driver = startWorkerGlobe(canvas, globeColors, lite) ?? startMainThreadGlobe(canvas, globeColors, lite);
+    if (!driver) {
+      canvas.remove();
+      return;
     }
 
-    const allDots: DotData[] = [];
-    let landFeatures: { features: GeoPermissibleObjects[] } | undefined;
-
-    function render() {
-      if (!containerSize || !radius) return;
-
-      // Clear canvas
-      ctx.clearRect(0, 0, containerSize, containerSize);
-
-      const currentScale = projection.scale();
-      const scaleFactor = currentScale / radius;
-
-      // Draw ocean (globe background)
-      ctx.beginPath();
-      ctx.arc(
-        containerSize / 2,
-        containerSize / 2,
-        currentScale,
-        0,
-        2 * Math.PI,
-      );
-      ctx.fillStyle = colors.globeOcean;
-      ctx.fill();
-      ctx.strokeStyle = colors.globeEdge; // slightly glowing edge
-      ctx.lineWidth = 2 * scaleFactor;
-      ctx.stroke();
-
-      if (landFeatures) {
-        // Draw graticule
-        ctx.beginPath();
-        path(graticuleLines);
-        ctx.strokeStyle = colors.globeGrid;
-        ctx.lineWidth = 1 * scaleFactor;
-        ctx.globalAlpha = 0.5;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-
-        // Draw land outlines
-        ctx.beginPath();
-        landFeatures?.features.forEach((feature) => {
-          path(feature);
-        });
-        ctx.strokeStyle = colors.globeLand;
-        ctx.lineWidth = 1 * scaleFactor;
-        ctx.stroke();
-      }
-
-      // Draw halftone dots: one path and one fill for all of them (thousands of separate
-      // fills per frame were what made the globe stutter)
-      const dotRadius = (lite ? 1.5 : 1.2) * scaleFactor;
-      ctx.fillStyle = colors.globeDots;
-      ctx.beginPath();
-      for (const dot of allDots) {
-        const projected = projection([dot.lng, dot.lat]);
-        if (!projected) continue; // far side of the globe
-        const [x, y] = projected;
-        if (x < 0 || x > containerSize || y < 0 || y > containerSize) continue;
-        ctx.moveTo(x + dotRadius, y);
-        ctx.arc(x, y, dotRadius, 0, 2 * Math.PI);
-      }
-      ctx.fill();
-    }
-
-    const fitCanvasToContainer = () => {
-      const wrapper = wrapperRef.current;
-      if (!wrapper) return;
-
-      const { width: wrapperWidth, height: wrapperHeight } =
-        wrapper.getBoundingClientRect();
-      const nextSize = Math.max(
-        1,
-        Math.floor(Math.min(wrapperWidth, wrapperHeight)),
-      );
-
-      containerSize = nextSize;
-      radius = nextSize / 2.1;
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = nextSize * dpr;
-      canvas.height = nextSize * dpr;
-      canvas.style.width = `${nextSize}px`;
-      canvas.style.height = `${nextSize}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      projection.scale(radius).translate([nextSize / 2, nextSize / 2]);
-      render();
-    };
-    let isDisposed = false;
-    const loadWorldData = async () => {
-      // The halftone dots ship with the site and are all the globe needs. The land outline comes
-      // from a third-party site and is only a nicety: if it cannot be fetched the globe is still
-      // drawn (it used to be replaced by an error message).
-      const dotsData = await loadLandDots();
-      if (isDisposed) return;
-      if (dotsData.length === 0) {
-        setError("Failed to load land map data");
-        return;
-      }
-      dotsData.forEach(([lng, lat], index) => {
-        if (lite && index % LITE_DOT_STEP !== 0) return;
-        allDots.push({ lng, lat, visible: true });
-      });
-      render();
-
-      // the outline is a large third-party download: the lighter globe goes without it
-      if (lite) return;
-      const outline = await loadWorldOutline();
-      if (isDisposed || !outline) return;
-      landFeatures = outline;
-      render();
+    let size = 0;
+    const fit = () => {
+      const { width, height } = wrapper.getBoundingClientRect();
+      const next = Math.max(1, Math.floor(Math.min(width, height)));
+      if (next === size) return;
+      size = next;
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${size}px`;
+      driver.resize(size, Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
     };
 
-    // Set up rotation and interaction
-    const rotation: [number, number] = [0, 0];
-    let autoRotate = true;
-    const rotationSpeed = 0.5;
-
-    // Skip drawing while the globe is off-screen or the tab is hidden.
-    let isOnScreen = true;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const visibilityObserver = new IntersectionObserver(([entry]) => {
-      isOnScreen = entry.isIntersecting;
+    let onScreen = true;
+    let playing = false;
+    const update = () => {
+      const shouldPlay = onScreen && !document.hidden && !reducedMotion;
+      if (shouldPlay === playing) return;
+      playing = shouldPlay;
+      if (playing) driver.play();
+      else driver.pause();
+    };
+
+    const visibility = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      update();
     });
-    visibilityObserver.observe(canvas);
+    visibility.observe(wrapper);
+    document.addEventListener("visibilitychange", update);
+    const resize = new ResizeObserver(fit);
+    resize.observe(wrapper);
+    fit();
+    update();
 
-    // The spin is per elapsed time, not per frame, so it stays the same speed (and stays smooth)
-    // on 60Hz and faster screens, and does not jump after a slow frame.
-    let lastRenderAt = 0;
-    const rotate = (elapsed: number) => {
-      if (!autoRotate || !isOnScreen || reducedMotion || document.hidden) return;
-      // the lighter globe skips frames that come sooner than its own rate
-      if (lite && elapsed - lastRenderAt < LITE_FRAME_MS) return;
-      const sinceLast = elapsed - lastRenderAt;
-      lastRenderAt = elapsed;
-      rotation[0] += rotationSpeed * Math.min(sinceLast, 50) / (1000 / 60);
-      projection.rotate(rotation);
-      render();
-    };
-
-    // Auto-rotation timer
-    const rotationTimer = timer(rotate);
-
-    const handleMouseDown = (event: MouseEvent) => {
-      autoRotate = false;
-      const startX = event.clientX;
-      const startY = event.clientY;
-      const startRotation: [number, number] = [rotation[0], rotation[1]];
-
-      const handleMouseMove = (moveEvent: MouseEvent) => {
-        const sensitivity = 0.5;
-        const dx = moveEvent.clientX - startX;
-        const dy = moveEvent.clientY - startY;
-
-        rotation[0] = startRotation[0] + dx * sensitivity;
-        rotation[1] = startRotation[1] - dy * sensitivity;
-        rotation[1] = Math.max(-90, Math.min(90, rotation[1]));
-
-        projection.rotate(rotation);
-        render();
-      };
-
-      const handleMouseUp = () => {
-        document.removeEventListener("mousemove", handleMouseMove);
-        document.removeEventListener("mouseup", handleMouseUp);
-
-        setTimeout(() => {
-          autoRotate = true;
-        }, 10);
-      };
-
-      document.addEventListener("mousemove", handleMouseMove, {
-        passive: true,
-      });
-      document.addEventListener("mouseup", handleMouseUp, { passive: true });
-    };
-
-    const handleWheel = (event: WheelEvent) => {
-      // Allow scroll events to bubble up for the scroll section logic
-      // event.preventDefault();
-      const scaleFactor = event.deltaY > 0 ? 0.9 : 1.1;
-      const newRadius = Math.max(
-        radius * 0.5,
-        Math.min(radius * 3, projection.scale() * scaleFactor),
-      );
-      projection.scale(newRadius);
-      render();
-    };
-
-    canvas.addEventListener("mousedown", handleMouseDown);
-    canvas.addEventListener("wheel", handleWheel);
-
-    fitCanvasToContainer();
-
-    const resizeObserver = new ResizeObserver(() => {
-      fitCanvasToContainer();
-    });
-
-    if (wrapperRef.current) {
-      resizeObserver.observe(wrapperRef.current);
-    } else {
-      window.addEventListener("resize", fitCanvasToContainer);
-    }
-
-    // Load the world data
-    loadWorldData();
-
-    // Cleanup
     return () => {
-      isDisposed = true;
-      resizeObserver.disconnect();
-      visibilityObserver.disconnect();
-      window.removeEventListener("resize", fitCanvasToContainer);
-      rotationTimer.stop();
-      canvas.removeEventListener("mousedown", handleMouseDown);
-      canvas.removeEventListener("wheel", handleWheel);
+      visibility.disconnect();
+      resize.disconnect();
+      document.removeEventListener("visibilitychange", update);
+      driver.dispose();
+      canvas.remove();
     };
-  }, [width, height, colors, lite]);
-
-  if (error) {
-    return (
-      <div className={`flex items-center justify-center p-8 ${className}`}>
-        <div className="text-center">
-          <p className="text-red-500 font-semibold mb-2">
-            Error loading Earth visualization
-          </p>
-          <p className="text-gray-400 text-sm">{error}</p>
-        </div>
-      </div>
-    );
-  }
+  }, [colors, lite]);
 
   return (
     <div ref={wrapperRef} className={`relative ${className}`}>
@@ -295,13 +186,8 @@ export default function RotatingEarth({
         aria-hidden
         className="pointer-events-none absolute inset-[2.4%] rounded-full"
         style={{
-          boxShadow:
-            "0 0 40px rgba(100, 150, 255, 0.4), 0 0 80px rgba(100, 150, 255, 0.2)",
+          boxShadow: "0 0 40px rgba(100, 150, 255, 0.4), 0 0 80px rgba(100, 150, 255, 0.2)",
         }}
-      />
-      <canvas
-        ref={canvasRef}
-        className="relative block h-full w-full bg-transparent rounded-full cursor-grab active:cursor-grabbing"
       />
     </div>
   );

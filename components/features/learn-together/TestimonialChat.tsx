@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { gsap } from "gsap";
 import type { LearnTogetherTestimonial } from "@/lib/dataLoader";
 import { SwapMascot } from "./Characters";

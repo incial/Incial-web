@@ -1,7 +1,4 @@
-"use client";
-
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { motion } from "framer-motion";
+import type { CSSProperties, ReactNode } from "react";
 
 interface FlowingSlotProps {
   /** The alternatives that take turns in this slot (they must be single-line text). */
@@ -10,105 +7,46 @@ interface FlowingSlotProps {
   className?: string;
 }
 
-const OUT_SECONDS = 0.22;
-const IN_SECONDS = 0.42;
-const WIDTH_SECONDS = 0.6;
-const EASE = [0.22, 1, 0.36, 1] as const;
+const OUT_MS = 100;
+const IN_MS = 200;
+const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+/** The active item rises in once the outgoing one has cleared; the others lift away or wait below. */
+function itemStyle(index: number, activeIndex: number): CSSProperties {
+  if (index === activeIndex) {
+    return {
+      opacity: 1,
+      transform: "translate3d(0, 0, 0)",
+      transition: `opacity ${IN_MS}ms ${EASE_OUT} ${OUT_MS}ms, transform ${IN_MS}ms ${EASE_OUT} ${OUT_MS}ms`,
+    };
+  }
+  return {
+    opacity: 0,
+    transform: `translate3d(0, ${index < activeIndex ? -10 : 10}px, 0)`,
+    transition: `opacity ${OUT_MS}ms ease-in, transform ${OUT_MS}ms ease-in`,
+  };
+}
 
 /**
- * One slot in a centred line of text. Its width glides to the width of whichever item is active,
- * so the whole line re-centres smoothly instead of jumping, and the outgoing item clears out
- * before the incoming one fades in: no two texts ever overlap or mix.
+ * One slot in a centred line of text. Every item sits in the same grid cell, so the slot is as wide
+ * as its widest item from the first paint (no measuring) and the line never changes width while the
+ * items take turns. Each change is a CSS transition of opacity and transform, which the browser runs
+ * on its compositor, so it stays smooth while scripts are busy. The outgoing item clears out before
+ * the incoming one fades in: no two texts ever overlap or mix.
  */
 export default function FlowingSlot({ items, activeIndex, className = "" }: FlowingSlotProps) {
-  const measureRef = useRef<HTMLSpanElement>(null);
-  const [widths, setWidths] = useState<number[]>([]);
-
-  // each item is measured in a hidden copy, again whenever the font size changes
-  useLayoutEffect(() => {
-    const host = measureRef.current;
-    if (!host) return;
-
-    const measure = () => {
-      const next = Array.from(host.children).map((child) => child.getBoundingClientRect().width);
-      setWidths((previous) =>
-        previous.length === next.length && previous.every((w, i) => Math.abs(w - next[i]) < 0.5)
-          ? previous
-          : next,
-      );
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(host);
-    return () => observer.disconnect();
-  }, [items.length]);
-
-  const width = widths[activeIndex];
-  const isMeasured = width !== undefined && width > 0;
-
-  // growing starts at once (the new text needs the room); shrinking waits for the old text to clear
-  const previousWidth = useRef(width);
-  const isShrinking = previousWidth.current !== undefined && width !== undefined && width < previousWidth.current;
-  useLayoutEffect(() => {
-    previousWidth.current = width;
-  }, [width]);
-
-  const texts = items.map((item, index) => {
-    const isActive = index === activeIndex;
-    return (
-      <motion.span
-        key={index}
-        aria-hidden={!isActive}
-        className="absolute left-0 top-0 inline-block whitespace-nowrap"
-        initial={false}
-        animate={{ opacity: isActive ? 1 : 0, y: isActive ? 0 : index < activeIndex ? -10 : 10 }}
-        transition={
-          isActive
-            ? { duration: IN_SECONDS, delay: OUT_SECONDS, ease: EASE }
-            : { duration: OUT_SECONDS, ease: "easeIn" }
-        }
-      >
-        {item}
-      </motion.span>
-    );
-  });
-
   return (
-    <span className={`relative inline-block whitespace-nowrap ${className}`}>
-      {/* hidden copies of every item, only there to be measured */}
-      <span
-        ref={measureRef}
-        aria-hidden
-        className="pointer-events-none invisible absolute left-0 top-0 flex flex-col items-start"
-      >
-        {items.map((item, index) => (
-          <span key={index} className="inline-block whitespace-nowrap">
-            {item}
-          </span>
-        ))}
-      </span>
-
-      {/* The animated slot only exists once it has a width, so it starts at the right width
-          instead of at nothing (which would pile every text on top of the others). */}
-      {isMeasured ? (
-        <motion.span
-          className="relative inline-block whitespace-nowrap"
-          initial={false}
-          animate={{ width }}
-          transition={{ duration: WIDTH_SECONDS, delay: isShrinking ? OUT_SECONDS * 0.8 : 0, ease: EASE }}
+    <span className={`inline-grid justify-items-start whitespace-nowrap ${className}`}>
+      {items.map((item, index) => (
+        <span
+          key={index}
+          aria-hidden={index !== activeIndex}
+          className="inline-block whitespace-nowrap [grid-area:1/1] motion-reduce:!transition-none"
+          style={itemStyle(index, activeIndex)}
         >
-          <span aria-hidden className="invisible">
-            {" "}
-          </span>
-          {texts}
-        </motion.span>
-      ) : (
-        <span className="relative inline-block whitespace-nowrap">
-          <span aria-hidden className="invisible">
-            {items[activeIndex]}
-          </span>
+          {item}
         </span>
-      )}
+      ))}
     </span>
   );
 }

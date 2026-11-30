@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { Crosshair } from "@/components/ui/GridFrame";
 import SkeletonBlock from "@/components/ui/SkeletonBlock";
 import { LOGO_BOX, fitInLogoBox } from "@/lib/logoRules";

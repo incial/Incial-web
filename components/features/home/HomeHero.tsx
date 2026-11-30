@@ -5,7 +5,6 @@ import { motion, useScroll, useTransform, type Variants } from "framer-motion";
 import LiquidButton from "@/components/ui/LiquidButton";
 import Magnetic from "@/components/ui/Magnetic";
 import ScrollHint from "@/components/ui/ScrollHint";
-import ShaderBackground from "@/components/ui/ShaderBackground";
 import { useDevice } from "@/hooks";
 import GlassTiles from "./GlassTiles";
 import LogoScreen from "./LogoScreen";
@@ -93,12 +92,6 @@ export default function HomeHero({ play }: { play: boolean }) {
         style={{ ["--hero-curve" as string]: curve }}
         className="stage-light relative isolate overflow-hidden bg-[#f3f6fb] text-[#151716] [border-bottom-left-radius:50%_var(--hero-curve)] [border-bottom-right-radius:50%_var(--hero-curve)]"
       >
-        {/* the same shader surface as the page banners, in its light tone */}
-        <ShaderBackground
-          variant="light"
-          className="absolute inset-0 -z-10 h-full w-full"
-        />
-
         {/* ── first screen: the main logo, with the full-background interactive glass tile grid ── */}
         <div className="relative h-[100svh] min-h-[32rem]">
           {/* the tiles fade out toward the bottom of the screen instead of stopping at a hard edge */}

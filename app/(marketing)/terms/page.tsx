@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import InfoPage, { LegalDocument } from "@/components/features/legal/InfoPage";
 import { loadSiteDetails } from "@/lib/agentContent";
+import { socialMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Terms of Use",
   description: "The terms that apply when you use incial.in, Incial's website.",
   alternates: { canonical: "/terms" },
-  openGraph: { title: "Terms of Use", url: "/terms" },
+  ...socialMetadata({ title: "Terms of Use | Incial", url: "/terms" }),
 };
 
 export const revalidate = 3600;

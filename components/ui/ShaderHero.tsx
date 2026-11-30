@@ -2,11 +2,10 @@
 
 import { useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { motion, useScroll, useTransform } from "framer-motion";
 import Breadcrumbs, { type BreadcrumbItem } from "@/components/ui/Breadcrumbs";
 import ScrollHint from "@/components/ui/ScrollHint";
-import LightRays from "@/components/ui/LightRays";
 import BannerGrid from "@/components/ui/BannerGrid";
 import { breadcrumbJsonLd } from "@/lib/seo";
 
@@ -16,7 +15,7 @@ interface ShaderHeroProps {
   /** Classes for the heading, e.g. its size. */
   titleClassName?: string;
   tagline?: ReactNode;
-  /** A picture drawn behind the words, over the light. */
+  /** A picture drawn behind the words. */
   image?: string;
   /** How strongly the picture shows (0 to 1); 0.1 is a soft wash. */
   imageOpacity?: number;
@@ -28,7 +27,7 @@ interface ShaderHeroProps {
    */
   compact?: boolean;
   /**
-   * Something decorative drawn over the light and behind the words. Every banner gets the faint
+   * Something decorative drawn over the surface and behind the words. Every banner gets the faint
    * square line grid by default (BannerGrid); pass `null` for none.
    */
   decoration?: ReactNode;
@@ -45,7 +44,7 @@ function ramp(value: number, from: number, to: number): number {
 
 /**
  * A black opening (full-screen, or a shorter band with `compact`), the same as the Products page: a
- * near-black surface lit by soft light rays from the top, a faint square grid, an optional picture, breadcrumbs, a heading, and the "Scroll down" hint. Its lower corners are
+ * plain near-black surface, a faint square grid, an optional picture, breadcrumbs, a heading, and the "Scroll down" hint. Its lower corners are
  * square at the top of the page and round off as it scrolls away, and its words fade as it goes.
  */
 export default function ShaderHero({
@@ -86,22 +85,6 @@ export default function ShaderHero({
     >
       {/* the visible breadcrumbs, as structured data for search results */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbJsonLd(breadcrumbs, pathname) }} />
-      {/* light falling from the top of the banner onto the heading (React Bits' LightRays), leaning
-          a little toward the cursor */}
-      <div className="absolute inset-0 z-0">
-        <LightRays
-          raysOrigin="top-center"
-          raysColor="#ffffff"
-          raysSpeed={0.8}
-          lightSpread={0.6}
-          rayLength={1.6}
-          glow={0.5}
-          haze={0.3}
-          intensity={0.85}
-          mouseInfluence={0.08}
-        />
-      </div>
-
       {image && (
         <Image
           src={image}

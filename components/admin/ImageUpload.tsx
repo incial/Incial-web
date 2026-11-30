@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import MediaPicker from "@/components/admin/media/MediaPicker";
 import { LOGO_GUIDANCE, isLogoFolder } from "@/lib/logoRules";
 import { prepareLogo } from "@/lib/prepareLogo";

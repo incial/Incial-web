@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { gsap } from "gsap";
 import type { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { LearnTogetherPhoto } from "@/lib/dataLoader";
