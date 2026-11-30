@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { Button } from "@heroui/react";
 import { ArrowLeft, ArrowRight, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";

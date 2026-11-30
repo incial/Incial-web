@@ -75,8 +75,8 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                if (sessionStorage.getItem('initial-load-done')) {
-                  document.documentElement.classList.add('initial-load-done');
+                if (sessionStorage.getItem('home-intro-seen')) {
+                  document.documentElement.classList.add('home-intro-seen');
                 }
               } catch (e) {}
             `,

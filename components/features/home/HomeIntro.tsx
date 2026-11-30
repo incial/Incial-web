@@ -1,38 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { animate, motion, useMotionValue, useTransform } from "framer-motion";
-import ShaderBackground from "@/components/ui/ShaderBackground";
 import { rotatingWords } from "@/lib/constants";
 import BackgroundCircle from "./BackgroundCircle";
 import RotatingText from "./RotatingText";
 
-const WORD_INTERVAL_MS = 1400;
+/** The globe part (the three words, then the sweep) takes about 1.5 s in all. */
+const WORD_INTERVAL_MS = 330;
 /** "Beyond." holds a little longer, so the globe finishes rising and is seen. */
-const LAST_WORD_HOLD_MS = 2200;
+const LAST_WORD_HOLD_MS = 420;
 /** After a gesture jumps to the last word, how long before another gesture may end the intro. */
-const LAST_WORD_MIN_MS = 900;
-/** How long the black takes to sweep away. */
-const EXIT_S = 1.25;
-/** How far the middle of the sweeping edge trails its sides, as a share of the screen height. */
-const BULGE = 0.22;
+const LAST_WORD_MIN_MS = 250;
+/** How long the black takes to sweep away (ms). */
+const EXIT_MS = 450;
+/** How long the words take to lift away as the sweep starts (ms). */
+const TEXT_EXIT_MS = 300;
+/** How long the words take to fade in once the greetings end (well inside the first word's turn). */
+const TEXT_ENTER_MS = 200;
+const EXIT_EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 
-/**
- * The black panel's outline at sweep progress `p` (0 covers the screen, 1 is gone): its bottom edge
- * rises from the bottom of the screen past the top, and bows downward in the middle as it goes,
- * like a liquid pulled upward, so the page shows from the sides first.
- */
-function sweepPath(p: number, width: number, height: number): string {
-  const bulge = height * BULGE * Math.sin(Math.PI * Math.min(1, p * 1.15));
-  const sides = (height + height * BULGE) * (1 - p) - height * BULGE;
-  // a quadratic curve peaks halfway to its control point, so the control sits twice as deep
-  return `path("M 0 0 L ${width} 0 L ${width} ${sides} Q ${width / 2} ${sides + bulge * 2} 0 ${sides} Z")`;
-}
-
-/**
- * Phones and touch tablets: the intro is drawn the cheap way there (no shader, a transform-only sweep,
- * a lighter globe), so it stays smooth on their slower processors.
- */
+/** Phones and touch tablets draw a lighter globe (fewer dots, fewer frames). */
 const COMPACT_QUERY = "(max-width: 768px), (pointer: coarse)";
 function subscribeToCompact(onChange: () => void): () => void {
   const query = window.matchMedia(COMPACT_QUERY);
@@ -41,6 +28,20 @@ function subscribeToCompact(onChange: () => void): () => void {
 }
 const readCompact = () => window.matchMedia(COMPACT_QUERY).matches;
 const readCompactOnServer = () => false;
+
+const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
+function subscribeToReduced(onChange: () => void): () => void {
+  const query = window.matchMedia(REDUCED_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const readReduced = () => window.matchMedia(REDUCED_QUERY).matches;
+const readReducedOnServer = () => false;
+
+/** A CSS transform transition for the sweep, or none for reduced motion. */
+function sweep(ms: number, reduced: boolean, properties = "transform"): string {
+  return reduced ? "none" : properties.split(",").map((property) => `${property.trim()} ${ms}ms ${EXIT_EASE}`).join(", ");
+}
 
 interface HomeIntroProps {
   /** Called as the black starts to sweep away (the page below can begin its own entrance). */
@@ -52,11 +53,13 @@ interface HomeIntroProps {
 }
 
 /**
- * The opening, on black: "We build Brand / Business / Beyond." over the near-black shader, with the
- * globe rising behind the words. Then the black sweeps up and away with a soft curved edge (its
- * middle trailing, like a liquid), revealing the page beneath. A scroll, swipe or key press jumps to
- * the last word with the globe; another, once the globe is up, starts the sweep. While it plays the
- * page cannot scroll. It covers the page from the first frame.
+ * The opening, on plain black: "We build Brand / Business / Beyond.", with the globe rising behind
+ * the words. Then the black panel slides up and away, its curved bottom edge showing the page
+ * beneath. Every movement here (the words, the globe's rise, the sweep) is a CSS transition of
+ * transform or opacity, and the globe is drawn in a worker, so the browser plays it all off the main
+ * thread: it stays smooth while the page below is still loading. With reduced motion it simply
+ * goes. A scroll, swipe or key press jumps to the last word with the globe; another, once the globe
+ * is up, starts the sweep. While it plays the page cannot scroll. It covers the page from the first frame.
  */
 export default function HomeIntro({ onLeave, onDone, start }: HomeIntroProps) {
   const [wordIndex, setWordIndex] = useState(0);
@@ -64,19 +67,8 @@ export default function HomeIntro({ onLeave, onDone, start }: HomeIntroProps) {
   const lastWordAtRef = useRef(0);
   const lastIndex = rotatingWords.length - 1;
   const isLast = wordIndex >= lastIndex;
-
-  const progress = useMotionValue(0);
-  // the curtain's shape needs the screen size. Before the sweep starts it covers everything, which is
-  // the same as not clipping at all, so it is "none" then on the server and in the browser alike
-  // (a computed path there would not match the server's HTML and break hydration)
-  const clipPath = useTransform(progress, (p) =>
-    p <= 0 || typeof window === "undefined" ? "none" : sweepPath(p, window.innerWidth, window.innerHeight),
-  );
-  // on phones the panel itself slides up instead (a transform the compositor moves without
-  // repainting the screen every frame); it is taller than the screen, its curved bottom edge hidden
-  // below it until the slide begins
-  const panelY = useTransform(progress, (p) => `${-p * 100}%`);
   const compact = useSyncExternalStore(subscribeToCompact, readCompact, readCompactOnServer);
+  const reduced = useSyncExternalStore(subscribeToReduced, readReduced, readReducedOnServer);
 
   const leave = useCallback(() => setLeaving(true), []);
 
@@ -118,67 +110,65 @@ export default function HomeIntro({ onLeave, onDone, start }: HomeIntroProps) {
     };
   }, []);
 
-  // the sweep
+  // the sweep: the transition runs on its own; this only lets the page go once it is over
   useEffect(() => {
     if (!leaving) return;
     onLeave();
-    const controls = animate(progress, 1, {
-      duration: EXIT_S,
-      ease: [0.65, 0, 0.35, 1],
-      onComplete: () => {
-        document.documentElement.style.overflow = "";
-        onDone();
-      },
-    });
-    return () => controls.stop();
-  }, [leaving, progress, onLeave, onDone]);
+    const timer = window.setTimeout(() => {
+      document.documentElement.style.overflow = "";
+      onDone();
+    }, reduced ? 0 : EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving, onLeave, onDone, reduced]);
 
   return (
-    <motion.div
-      className={
-        compact
-          ? "fixed inset-x-0 top-0 z-[60] h-[118dvh] overflow-hidden rounded-b-[50%_18dvh] bg-black text-white"
-          : "fixed inset-0 z-[60] overflow-hidden bg-black text-white"
-      }
-      style={compact ? { y: panelY, willChange: "transform" } : { clipPath, willChange: "clip-path" }}
+    <div
+      className="fixed inset-x-0 top-0 z-[60] h-[118dvh] overflow-hidden rounded-b-[50%_18dvh] bg-black text-white"
+      // the panel slides up as a whole (a transform the compositor moves without repainting); it is
+      // taller than the screen, its curved bottom edge hidden below it until the slide begins
+      style={{ transform: leaving ? "translate3d(0, -100%, 0)" : "translate3d(0, 0, 0)", transition: sweep(EXIT_MS, reduced), willChange: "transform" }}
     >
       {/* the words, globe and arrow sit on the screen-sized top part of the panel */}
       <div className="relative h-dvh w-full">
-      {/* the near-black shader barely shows on a phone, and costs a full-screen redraw every frame */}
-      {!compact && <ShaderBackground variant="dark" grain={false} className="absolute inset-0 h-full w-full" />}
-      <motion.div
-        className="absolute inset-0 z-20 flex items-center justify-center"
-        animate={{ opacity: leaving ? 0 : 1, y: leaving ? -60 : 0 }}
-        transition={{ duration: 0.6, ease: [0.65, 0, 0.35, 1] }}
-      >
-        <div aria-hidden>
-          <RotatingText wordIndex={wordIndex} words={rotatingWords} />
-        </div>
-      </motion.div>
-      <motion.div className="absolute inset-0" animate={{ y: leaving ? "-18%" : "0%" }} transition={{ duration: EXIT_S, ease: [0.65, 0, 0.35, 1] }}>
-        <div aria-hidden className="absolute inset-0">
-          <BackgroundCircle wordIndex={wordIndex} showLogo={false} totalWords={rotatingWords.length} lite={compact} />
-        </div>
-      </motion.div>
-      {/* skips the rest of the intro: the black sweeps away and the page shows */}
-      {start && (
-        <motion.button
-          type="button"
-          onClick={leave}
-          onTouchStart={(event) => event.stopPropagation()}
-          aria-label="Skip intro"
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: leaving ? 0 : 1, y: 0 }}
-          transition={{ duration: 0.5, delay: leaving ? 0 : 1.2 }}
-          disabled={leaving}
-          className="absolute bottom-[clamp(1.5rem,5dvh,3rem)] left-1/2 z-30 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-colors hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+        <div
+          className="absolute inset-0 z-20 flex items-center justify-center"
+          // hidden under the greetings; in once they end, lifting away as the sweep starts
+          style={{
+            opacity: start && !leaving ? 1 : 0,
+            transform: leaving ? "translate3d(0, -60px, 0)" : "translate3d(0, 0, 0)",
+            transition: reduced ? "none" : leaving ? sweep(TEXT_EXIT_MS, false, "opacity, transform") : `opacity ${TEXT_ENTER_MS}ms ease-out`,
+          }}
         >
-          <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 motion-safe:animate-bounce" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 5v14M6 13l6 6 6-6" />
-          </svg>
-        </motion.button>
-      )}
+          <div aria-hidden>
+            <RotatingText wordIndex={wordIndex} words={rotatingWords} />
+          </div>
+        </div>
+        <div
+          className="absolute inset-0"
+          style={{ transform: leaving ? "translate3d(0, -18%, 0)" : "translate3d(0, 0, 0)", transition: sweep(EXIT_MS, reduced) }}
+        >
+          <div aria-hidden className="absolute inset-0">
+            <BackgroundCircle wordIndex={start ? wordIndex : 0} totalWords={rotatingWords.length} lite={compact} />
+          </div>
+        </div>
+        {/* skips the rest of the intro: the black sweeps away and the page shows */}
+        {start && (
+          <button
+            type="button"
+            onClick={leave}
+            onTouchStart={(event) => event.stopPropagation()}
+            aria-label="Skip intro"
+            disabled={leaving}
+            className={`intro-skip absolute bottom-[clamp(1.5rem,5dvh,3rem)] left-1/2 z-30 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition-[opacity,border-color,background-color] duration-300 hover:border-white/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
+              leaving ? "opacity-0" : ""
+            }`}
+          >
+            <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 motion-safe:animate-bounce" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 5v14M6 13l6 6 6-6" />
+            </svg>
+          </button>
+        )}
       </div>
-    </motion.div>
+    </div>
   );
 }

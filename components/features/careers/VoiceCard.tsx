@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import type { AboutData, TeamMember } from "@/lib/dataLoader";
 import { normalizeImageUrl } from "@/lib/imageUtils";

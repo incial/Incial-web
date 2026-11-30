@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
 import LiquidSeamWave from "./LiquidSeamWave";
 import { GridFrameAround } from "@/components/ui/GridFrame";
@@ -221,7 +221,6 @@ function EditorialPhotoFrame({
               src={current.src}
               alt=""
               fill
-              loading="eager"
               sizes="(max-width: 768px) 92vw, 420px"
               style={{ objectPosition: current.position }}
               className="object-cover grayscale contrast-[1.1]"

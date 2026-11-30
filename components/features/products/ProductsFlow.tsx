@@ -9,8 +9,7 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import Image from "next/image";
-import FlowingGlass from "./FlowingGlass";
+import Image from "@/components/ui/SiteImage";
 import Breadcrumbs from "@/components/ui/Breadcrumbs";
 import { ProductCard, ProductCaption, firstParagraph } from "./ProductParts";
 import ShaderHero from "@/components/ui/ShaderHero";
@@ -247,15 +246,6 @@ function FlowBody({ products, reduced }: ProductsFlowProps & { reduced: boolean 
 
       {/* the rows: rail and captions on the left, pictures on the right */}
       <div className="relative ml-4 mt-[clamp(6rem,17dvh,9rem)] w-[calc(100%-2.25rem)] md:mx-auto md:mt-[clamp(14rem,45dvh,28rem)] md:w-[min(86vw,80rem)]">
-        {/* live glass at the page's sides, cut off by its edges, as in the brand's motion reference,
-            one per screen: a glass ring on the left above the first product, and the same ring at the
-            same angle on the right below the last one, reaching further in as a horizontal sweep. Each stays in place while its glass flows,
-            glows softly, and keeps clear of the captions and pictures (tablets and up: phones have
-            no room beside them) */}
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-screen -translate-x-1/2 overflow-x-clip md:block">
-          <FlowingGlass side="left" className="top-[clamp(-20rem,-40dvh,-9rem)] w-[30vw]" />
-          <FlowingGlass side="right" wide className="bottom-[clamp(-24rem,-32dvh,-11rem)] w-[30vw]" glowDelay={1.5} />
-        </div>
         {products.map((product, index) => (
           <ProductRow
             key={product.id}

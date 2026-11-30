@@ -13,7 +13,7 @@ import {
   type MotionValue,
 } from "framer-motion";
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import Header from "@/components/layout/Header";
 import MenuFrame from "@/components/layout/MenuFrame";
 import Footer from "@/components/layout/Footer";

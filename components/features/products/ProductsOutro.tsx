@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { GridFrameAround } from "@/components/ui/GridFrame";
 import LiquidButton from "@/components/ui/LiquidButton";

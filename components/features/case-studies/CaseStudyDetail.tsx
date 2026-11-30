@@ -1,11 +1,10 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import type { CaseStudy } from "@/lib/dataLoader";
-import ShaderBackground from "@/components/ui/ShaderBackground";
 
 interface CaseStudyDetailProps {
   study: CaseStudy;
@@ -90,11 +89,7 @@ export default function CaseStudyDetail({ study, previous, next }: CaseStudyDeta
   return (
     <div className="md:mx-[var(--menu-inset,0px)] md:flex md:h-[calc(100dvh-var(--menu-shift,0px))] md:overflow-hidden md:transition-[height,margin] md:duration-500 md:ease-[cubic-bezier(0.22,1,0.36,1)]">
       <aside
-        className="relative isolate flex shrink-0 flex-col overflow-hidden bg-black px-6 pb-8 pt-28 md:h-full md:w-[clamp(24rem,40vw,42rem)] md:px-10 md:pb-6 md:pt-24">
-        {/* the dark shader backdrop */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-          <ShaderBackground className="absolute inset-0 h-full w-full" />
-        </div>
+        className="relative isolate flex shrink-0 flex-col overflow-hidden bg-[#0a0a0b] px-6 pb-8 pt-28 md:h-full md:w-[clamp(24rem,40vw,42rem)] md:px-10 md:pb-6 md:pt-24">
         <Rise delay={START}>
           <Link href="/case-studies" className={`block border-b ${LINE} pb-5 text-sm uppercase tracking-tight text-white transition-opacity hover:opacity-60`}>
             <span aria-hidden>← </span>

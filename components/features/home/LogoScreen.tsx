@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, Variants } from "framer-motion";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import React from "react";
 import LiquidButton from "@/components/ui/LiquidButton";
 
