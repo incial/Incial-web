@@ -1,18 +1,15 @@
 "use client";
 
-import { useSyncExternalStore, type RefObject } from "react";
-import { motion } from "framer-motion";
+import { useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 
-// d3-geo is only needed for the globe, and the globe is canvas-only, so skip SSR.
+// The globe is canvas-only (drawn in a worker where possible), so skip SSR.
 const RotatingEarth = dynamic(() => import("./RotatingEarth"), { ssr: false });
 
 interface BackgroundCircleProps {
-  circleRef?: RefObject<HTMLDivElement | null>;
   wordIndex: number;
-  showLogo: boolean;
   totalWords: number;
-  /** Draws the lighter globe (phones): fewer dots, no outline, fewer frames. */
+  /** Draws the lighter globe (phones): fewer dots, fewer frames. */
   lite?: boolean;
 }
 
@@ -24,6 +21,8 @@ const MAX_SIZE_PX = 576;
 const PEEK = 0.05;
 /** Where the globe's centre ends up behind the text (share of height from the top). */
 const REST_CENTER = 0.54;
+/** How long each step of the rise takes (ms). */
+const RISE_MS = 380;
 
 /** The screen size as "width x height" (a string, so an unchanged size reads as the same value). */
 function readViewport(): string {
@@ -37,37 +36,35 @@ function subscribeToResize(onChange: () => void): () => void {
 }
 
 /**
- * The globe rises from the bottom edge to sit behind the intro text. Its position is worked out
- * from the screen height (not from its own size), so it is always in view at the right place
- * whatever size it is drawn at.
+ * The globe rises from the bottom edge to sit behind the intro text, a step for each word. Its
+ * position is worked out from the screen height (not from its own size), so it is always in view
+ * at the right place whatever size it is drawn at. The rise is a CSS transition of transform, run by
+ * the compositor, so it stays smooth while the page's scripts are busy.
  */
-export default function BackgroundCircle({
-  circleRef,
-  wordIndex,
-  showLogo,
-  totalWords,
-  lite = false,
-}: BackgroundCircleProps) {
+export default function BackgroundCircle({ wordIndex, totalWords, lite = false }: BackgroundCircleProps) {
   const viewport = useSyncExternalStore(subscribeToResize, readViewport, () => SERVER_VIEWPORT);
   const [width, height] = viewport.split("x").map(Number);
   const size = Math.min(MAX_SIZE_PX, Math.max(MIN_SIZE_PX, Math.min(width, height) * SIZE_VMIN));
 
-  // the last word is the end point, so the globe is fully up before the logo takes over
+  // the last word is the end point
   const progress = Math.min(wordIndex / Math.max(totalWords - 1, 1), 1);
   const startTop = height * (1 - PEEK);
   const restTop = height * REST_CENTER - size / 2;
-  const top = showLogo ? height + 24 : startTop + (restTop - startTop) * progress;
+  const top = startTop + (restTop - startTop) * progress;
 
   return (
-    <motion.div
-      ref={circleRef}
-      className="pointer-events-none absolute left-1/2 top-0 z-10"
-      initial={{ y: startTop, opacity: 1 }}
-      animate={{ y: top, opacity: showLogo ? 0 : 1 }}
-      transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-      style={{ width: size, height: size, marginLeft: -size / 2, willChange: "transform, opacity" }}
+    <div
+      className="pointer-events-none absolute left-1/2 top-0 z-10 motion-reduce:!transition-none"
+      style={{
+        width: size,
+        height: size,
+        marginLeft: -size / 2,
+        transform: `translate3d(0, ${top}px, 0)`,
+        transition: `transform ${RISE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+        willChange: "transform",
+      }}
     >
-      <RotatingEarth className="h-full w-full" width={1000} height={1000} lite={lite} />
-    </motion.div>
+      <RotatingEarth className="h-full w-full" lite={lite} />
+    </div>
   );
 }

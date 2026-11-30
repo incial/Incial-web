@@ -10,14 +10,12 @@ import {
   motion,
   useReducedMotion,
 } from "framer-motion";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import MenuFrame from "@/components/layout/MenuFrame";
 import Footer from "@/components/layout/Footer";
 import ShaderHero from "@/components/ui/ShaderHero";
-import GlassTorus from "@/components/ui/GlassTorus";
-import { useDevice } from "@/hooks";
 import StretchHeading from "@/components/features/products/StretchHeading";
 import type { AboutData, TeamMember } from "@/lib/dataLoader";
 import { fetchCachedJson } from "@/lib/publicCache";
@@ -402,7 +400,6 @@ export default function AboutSection({
   onComplete,
 }: AboutSectionProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { isMobile } = useDevice();
   const [data, setData] = useState<AboutData | null>(initialData ?? null);
   const [showAllTeam, setShowAllTeam] = useState(false);
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
@@ -704,13 +701,6 @@ export default function AboutSection({
 
           {/* ── Closing Statement ──────────────────────────────────────────── */}
           <section className="relative mx-auto mt-24 max-w-4xl pb-4 text-center md:mt-36">
-            {/* the home hero's live glass torus in the white space beside the statement, partly off
-                the right edge: its discs flow round on their own and turn a little as the page scrolls */}
-            <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-full w-screen -translate-x-1/2 -translate-y-1/2 overflow-x-clip">
-              <div className="absolute right-0 top-1/2 aspect-square w-[80vw] -translate-y-1/2 translate-x-[50%] opacity-60 [filter:saturate(0.7)] md:w-[42vw] md:translate-x-[52%] lg:translate-x-[36%]">
-                <GlassTorus bladeCount={isMobile ? 28 : 44} speed={0.35} scrollSpin={6} interactive={false} className="h-full w-full" />
-              </div>
-            </div>
             <Reveal className="relative">
               <h2 className="text-balance text-[clamp(2.2rem,1.2rem+4vw,4.75rem)] font-normal leading-[1.06] tracking-[-0.045em] text-[#151716]">
                 Strategy, craft, and technology{" "}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Image, { type ImageProps } from "next/image";
+import { type ImageProps } from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { fetchCachedImageUrl, getCachedImageUrlSync } from "@/lib/publicCache";
 import SkeletonBlock from "./SkeletonBlock";
 

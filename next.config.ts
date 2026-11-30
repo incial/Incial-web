@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { OPTIMIZED_IMAGE_HOSTS } from "./lib/imageHosts";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -35,24 +36,14 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["ws", "@neondatabase/serverless", "@prisma/adapter-neon"],
   reactStrictMode: true,
   images: {
-    unoptimized: true, // ImageKit CDN already handles optimization; bypass Next.js image processing
+    // Pictures are resized for each screen and served as WebP (AVIF costs far more CPU to encode
+    // on a small host). Pictures from hosts outside OPTIMIZED_IMAGE_HOSTS are served as they are
+    // (components/ui/SiteImage.tsx).
+    formats: ["image/webp"],
     qualities: [60, 75],
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "ik.imagekit.io",
-      },
-      { protocol: "https", hostname: "**.amazonaws.com" },
-      { protocol: "https", hostname: "**.cloudfront.net" },
-      {
-        protocol: "https",
-        hostname: "media.licdn.com",
-      },
-      {
-        protocol: "https",
-        hostname: "lh3.googleusercontent.com",
-      },
-    ],
+    // each resized copy is kept for a day, so the server encodes a picture once, not per visit
+    minimumCacheTTL: 86400,
+    remotePatterns: OPTIMIZED_IMAGE_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname })),
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion", "react-icons", "d3"],

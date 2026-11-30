@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import ShaderBackground from "@/components/ui/ShaderBackground";
@@ -402,7 +402,7 @@ export default function HeroSection() {
         }}
       >
         {/* the flowing green shader, without film grain (the CSS gradient shows until it draws) */}
-        <ShaderBackground variant="green" grain={false} className="absolute inset-0 h-full w-full" />
+        <ShaderBackground grain={false} className="absolute inset-0 h-full w-full" />
 
         {/* Cream pre-load overlay: covers from the first paint (hidden when motion is reduced) */}
         <div

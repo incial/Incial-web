@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import { gsap } from "gsap";
 import type { LearnTogetherTestimonial, LearnTogetherTestimonialLayout } from "@/lib/dataLoader";
 import { LT_COLORS } from "./content";

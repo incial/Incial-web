@@ -93,15 +93,17 @@ export default function HomePage({ active }: { active: boolean }) {
         onClick={() => menuOpen && setMenuOpen(false)}
         className={`relative z-30 origin-top overflow-x-clip bg-white ${menuOpen ? "cursor-pointer" : ""}`}
       >
-        {/* as the black sweeps up, the hero rises gently into place beneath it */}
-        <motion.div
-          initial={initialHash ? false : { y: 90, scale: 0.97 }}
-          animate={revealing ? { y: 0, scale: 1 } : undefined}
-          transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10"
+        {/* as the black sweeps up, the hero rises gently into place beneath it (a CSS transition, so
+            the compositor runs it alongside the sweep; landing on a section shows it in place) */}
+        <div
+          className="relative z-10 motion-reduce:!transform-none motion-reduce:!transition-none"
+          style={{
+            transform: revealing ? "none" : "translate3d(0, 90px, 0) scale(0.97)",
+            transition: initialHash ? "none" : "transform 1.4s cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
         >
           <HomeHero play={revealing} />
-        </motion.div>
+        </div>
         {/* the statement starts under the hero, so its curved bottom edge opens onto black */}
         <div className="-mt-[min(14dvh,16vw)]">
           <HomeStatement />

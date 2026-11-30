@@ -1,58 +1,56 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useRef } from "react";
 import { greetings } from "@/lib/constants";
 
-interface GreetingsOverlayProps {
-  greetingIndex: number;
-}
+/** How long each greeting shows, fading in and out (ms). */
+const GREETING_STEP_MS = 320;
+/** How long the whole sequence runs (ms); the fallback when the browser cannot report its end. */
+const GREETINGS_TOTAL_MS = greetings.length * GREETING_STEP_MS;
 
-export default function GreetingsOverlay({
-  greetingIndex,
-}: GreetingsOverlayProps) {
+/**
+ * "Hello" in each language in turn, on black. The whole sequence is one CSS animation per word,
+ * staggered by GREETING_STEP_MS, so it starts with the first paint (before the page's scripts have
+ * loaded) and the browser plays it on its own compositor thread: it stays smooth and on time while
+ * the page behind it is still loading. `onDone` runs when the last word has faded out.
+ */
+export default function GreetingsOverlay({ onDone }: { onDone: () => void }) {
+  const lastRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      onDone();
+    };
+    // the animation began with the first paint: wait for its real end, not a timer from now
+    const animation = lastRef.current?.getAnimations?.()[0];
+    const fallback = window.setTimeout(finish, GREETINGS_TOTAL_MS + 300);
+    animation?.finished.then(finish, finish);
+    return () => {
+      finished = true;
+      window.clearTimeout(fallback);
+    };
+  }, [onDone]);
+
   return (
-    <motion.div
-      key="greetings-overlay"
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.4 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black greetings-preloader"
+    <div
+      aria-hidden
+      className="greetings-preloader fixed inset-0 z-[70] grid place-items-center bg-black"
+      style={{ ["--greeting-step" as string]: `${GREETING_STEP_MS}ms` }}
     >
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={greetingIndex}
-          lang={greetings[greetingIndex].lang}
-          className="flex max-w-[92vw] text-2xl font-semibold text-white sm:text-4xl md:text-5xl"
-          initial="hidden"
-          animate="visible"
-          exit="exit"
-          variants={{
-            hidden: {},
-            visible: { transition: { staggerChildren: 0.03 } },
-            exit: {
-              transition: { staggerChildren: 0.02, staggerDirection: -1 },
-            },
-          }}
+      {greetings.map((greeting, index) => (
+        <span
+          key={greeting.lang}
+          ref={index === greetings.length - 1 ? lastRef : undefined}
+          lang={greeting.lang}
+          className="greeting-word max-w-[92vw] text-2xl font-semibold text-white [grid-area:1/1] sm:text-4xl md:text-5xl"
+          style={{ animationDelay: `${index * GREETING_STEP_MS}ms` }}
         >
-          {Array.from(
-            new Intl.Segmenter(greetings[greetingIndex].lang, {
-              granularity: "grapheme",
-            }).segment(greetings[greetingIndex].text),
-          ).map((item, i) => (
-            <motion.span
-              key={i}
-              variants={{
-                hidden: { opacity: 0, y: 8 },
-                visible: { opacity: 1, y: 0 },
-                exit: { opacity: 0, y: -8 },
-              }}
-              transition={{ duration: 0.12, ease: "easeOut" }}
-              className={item.segment === " " ? "w-2" : ""}
-            >
-              {item.segment}
-            </motion.span>
-          ))}
-        </motion.div>
-      </AnimatePresence>
-    </motion.div>
+          {greeting.text}
+        </span>
+      ))}
+    </div>
   );
 }

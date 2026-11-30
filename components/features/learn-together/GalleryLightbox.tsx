@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import type { LearnTogetherPhoto } from "@/lib/dataLoader";
 
 /** A gallery photo shown large over the page: arrow keys or buttons step through, Escape closes. */

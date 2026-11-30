@@ -2,7 +2,11 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-/** Set once the globe intro has started revealing the page in this browser session. */
+/**
+ * Set once the home opening (the greetings, then the globe intro) has started revealing the page in
+ * this browser tab. One flag for both, so they always play or skip together. The inline script in
+ * app/layout.tsx reads the same key to hide the greetings before the page's scripts load.
+ */
 const SESSION_KEY = "home-intro-seen";
 
 /** Whether this visit to the home page found the intro already seen; read once per visit. */

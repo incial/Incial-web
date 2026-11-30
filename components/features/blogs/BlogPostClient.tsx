@@ -3,7 +3,7 @@
 import MenuFrame from "@/components/layout/MenuFrame";
 import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import Image from "next/image";
+import Image from "@/components/ui/SiteImage";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";

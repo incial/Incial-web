@@ -34,7 +34,7 @@ Treat every task as production software engineering, not quick patching:
    - Never swallow errors silently in mutations; log server-side errors with context and return sanitized error responses to clients.
 4. **Performance, UI & Accessibility**
    - **Animations**: Animate only GPU-composited `transform` and `opacity`; throttle scroll work with `requestAnimationFrame` (`{ passive: true }`); prefer `IntersectionObserver`; respect `prefers-reduced-motion`; clean up listeners, timers, and RAFs on unmount.
-   - **Images & Media**: Use `next/image` where applicable, pass CMS image URLs through `normalizeImageUrl` / `pickImage` (`lib/imageUtils.ts`), and ensure remote hosts are declared in `next.config.ts`. Keep local `public/` assets lightweight (`<= ~500 KB`); large media belongs in S3. Stream large downloads (see `app/api/download-brochure/route.ts`).
+   - **Images & Media**: Use `components/ui/SiteImage.tsx` (the site's `next/image` wrapper) where applicable, pass CMS image URLs through `normalizeImageUrl` / `pickImage` (`lib/imageUtils.ts`), and declare remote image hosts in `lib/imageHosts.ts` (it feeds `next.config.ts`). Keep local `public/` assets lightweight (`<= ~500 KB`); large media belongs in S3. Stream large downloads (see `app/api/download-brochure/route.ts`).
    - **Responsive & Accessible**: Verify desktop (`>= 1025px`), tablet (`641-1024px`), and mobile (`<= 768px` / `components/mobile/`). Maintain semantic HTML, keyboard navigation (`Tab`, `Enter`, `Escape`), visible focus rings, `alt` text, and WCAG AA contrast.
 5. **Code Hygiene**
    - Delete dead code instead of commenting it out.

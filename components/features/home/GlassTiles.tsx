@@ -93,8 +93,6 @@ function buildTiles(cols: number, rows: number): Tile[] {
         ["--tile-c2" as string]: lighter,
         ["--tile-glare" as string]: `${glareX} ${glareY}`,
         ["--tile-glare-a" as string]: (0.35 + noise(index + 41) * 0.4).toFixed(2),
-        ["--tile-dur" as string]: `${5 + noise(index + 7) * 5}s`,
-        ["--tile-delay" as string]: `${-noise(index + 13) * 9}s`,
       },
     };
   });
