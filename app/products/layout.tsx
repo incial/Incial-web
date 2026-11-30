@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
+import { socialMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Products",
+  title: "Products: WorkHub & StockFlow",
   description:
-    "Products built by Incial — software and tools crafted to help businesses work smarter.",
+    "WorkHub and StockFlow: software Incial designs, builds and runs to help businesses work smarter.",
   alternates: { canonical: "/products" },
-  openGraph: { title: "Products", url: "/products" },
+  ...socialMetadata({
+    title: "Products by Incial: WorkHub & StockFlow",
+    url: "/products",
+    description: "WorkHub and StockFlow: software Incial designs, builds and runs to help businesses work smarter.",
+  }),
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

@@ -4,6 +4,7 @@ import PillarPage from "@/components/features/services/PillarPage";
 import { readContent } from "@/lib/contentStore";
 import type { HomeContent } from "@/lib/dataLoader";
 import { SERVICE_PILLARS, getPillar, type ServicePillar } from "@/lib/servicePillars";
+import { absoluteUrl, jsonLdString, socialMetadata } from "@/lib/seo";
 import { mergeHome, withPillarContent } from "@/lib/siteContent";
 
 interface PageProps {
@@ -33,12 +34,37 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: `${pillar.label} Services`,
     description: pillar.summary,
     alternates: { canonical: url },
-    openGraph: { url, title: `${pillar.label} | Incial`, description: pillar.summary, images: [{ url: pillar.imageSrc, alt: pillar.imageAlt }] },
+    ...socialMetadata({
+      title: `${pillar.label} Services | Incial`,
+      url,
+      description: pillar.summary,
+      image: { url: pillar.imageSrc, alt: pillar.imageAlt },
+    }),
   };
+}
+
+/** schema.org Service for the pillar, offered by the business described in the site-wide graph. */
+function serviceJsonLd(pillar: ServicePillar): string {
+  return jsonLdString({
+    "@type": "Service",
+    "@id": absoluteUrl(`/services/${pillar.slug}#service`),
+    name: `${pillar.label} services`,
+    serviceType: pillar.label,
+    description: pillar.summary,
+    url: absoluteUrl(`/services/${pillar.slug}`),
+    image: absoluteUrl(pillar.imageSrc),
+    provider: { "@id": absoluteUrl("/#organization") },
+    areaServed: "Worldwide",
+  });
 }
 
 export default async function ServicePillarPage({ params }: PageProps) {
   const pillar = await loadPillar((await params).pillar);
   if (!pillar) notFound();
-  return <PillarPage pillar={pillar} />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serviceJsonLd(pillar) }} />
+      <PillarPage pillar={pillar} />
+    </>
+  );
 }

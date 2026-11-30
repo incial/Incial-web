@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Poppins, Noto_Sans } from "next/font/google";
 import "./globals.css";
 import CaseZoomOverlay from "@/components/features/case-studies/ZoomOverlay";
-import { SITE_URL } from "@/lib/seo";
+import { DEFAULT_SHARE_IMAGE, SITE_URL } from "@/lib/seo";
 import { KEY_PAGES, SITE_DESCRIPTION, SITE_NAME, loadSiteDetails, siteJsonLd } from "@/lib/agentContent";
 import { SERVICE_PILLARS } from "@/lib/servicePillars";
 import WebMcpTools from "@/components/features/agents/WebMcpTools";
@@ -37,11 +37,13 @@ export const metadata: Metadata = {
     url: "/",
     title: "Incial — We Build Brand, Business & Beyond",
     description: SITE_DESCRIPTION,
+    images: [DEFAULT_SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "Incial — We Build Brand, Business & Beyond",
     description: SITE_DESCRIPTION,
+    images: [DEFAULT_SHARE_IMAGE.url],
   },
   robots: {
     index: true,
