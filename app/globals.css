@@ -205,13 +205,14 @@ body {
 .greeting-word {
   opacity: 0;
   will-change: transform, opacity;
-  animation: greeting-word var(--greeting-step, 320ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: greeting-word var(--greeting-step, 440ms) linear both;
 }
+/* eased per phase: a soft rise in, a still hold, a gentle lift away */
 @keyframes greeting-word {
-  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
-  22% { opacity: 1; transform: translate3d(0, 0, 0); }
-  78% { opacity: 1; transform: translate3d(0, 0, 0); }
-  100% { opacity: 0; transform: translate3d(0, -10px, 0); }
+  0% { opacity: 0; transform: translate3d(0, 14px, 0); animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  32% { opacity: 1; transform: translate3d(0, 0, 0); animation-timing-function: linear; }
+  72% { opacity: 1; transform: translate3d(0, 0, 0); animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.3); }
+  100% { opacity: 0; transform: translate3d(0, -14px, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .greeting-word { animation-name: greeting-word-fade; }
