@@ -10,6 +10,7 @@ import StretchHeading from "@/components/features/products/StretchHeading";
 import CaseStudyGallery from "@/components/features/case-studies/CaseStudyGallery";
 import type { CaseStudy } from "@/lib/dataLoader";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
+import { menuShift } from "@/lib/menuShift";
 
 interface CaseStudiesClientProps {
   caseStudies: CaseStudy[];
@@ -52,7 +53,7 @@ export default function CaseStudiesClient({
 
       <motion.div
         animate={{
-          y: menuOpen ? 100 : 0,
+          y: menuShift(menuOpen, 100),
         }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className="relative origin-top overflow-x-clip bg-[#f7f9f8] text-[#151716] min-h-screen"

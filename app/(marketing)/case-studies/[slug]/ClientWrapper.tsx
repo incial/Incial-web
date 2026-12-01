@@ -4,6 +4,7 @@ import MenuFrame from "@/components/layout/MenuFrame";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import Header from "@/components/layout/Header";
+import { menuShift } from "@/lib/menuShift";
 
 export default function ClientWrapper({
   children,
@@ -25,7 +26,7 @@ export default function ClientWrapper({
 
       <motion.div
         animate={{
-          y: menuOpen ? 100 : 0,
+          y: menuShift(menuOpen, 100),
         }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className="relative origin-top overflow-x-clip bg-black text-white min-h-screen"

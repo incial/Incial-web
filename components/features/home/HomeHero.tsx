@@ -80,7 +80,7 @@ export default function HomeHero({ play }: { play: boolean }) {
   const curve = useTransform(scrollYProgress, (progress) => {
     const amount = Math.min(1, Math.max(0, progress / 0.35));
     // capped by the width too, so narrow phones get a gentle curve rather than a bowl
-    return `min(${14 * amount}dvh, ${16 * amount}vw)`;
+    return `min(${14 * amount}svh, ${16 * amount}vw)`;
   });
 
   return (
@@ -106,7 +106,7 @@ export default function HomeHero({ play }: { play: boolean }) {
                 initial={false}
                 animate={{ opacity: showHint ? 1 : 0, y: showHint ? 0 : 10 }}
                 transition={{ duration: 0.35, ease: EASE }}
-                className={`fixed bottom-[clamp(1rem,3.5dvh,2.25rem)] left-1/2 z-20 -translate-x-1/2 ${showHint ? "" : "pointer-events-none"}`}
+                className={`fixed bottom-[clamp(1rem,3.5svh,2.25rem)] left-1/2 z-20 -translate-x-1/2 ${showHint ? "" : "pointer-events-none"}`}
               >
                 <ScrollHint iconOnly delay={3.4} targetId="hero-headline" />
               </motion.div>
@@ -167,7 +167,7 @@ export default function HomeHero({ play }: { play: boolean }) {
             </motion.div>
           </motion.div>
           {/* room above the curved top of the black section that follows */}
-          <div aria-hidden className="h-[calc(min(14dvh,16vw)+clamp(3rem,6vw,6rem))] w-full" />
+          <div aria-hidden className="h-[calc(min(14svh,16vw)+clamp(3rem,6vw,6rem))] w-full" />
         </div>
       </motion.section>
     </div>

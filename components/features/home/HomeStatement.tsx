@@ -53,8 +53,8 @@ export default function HomeStatement() {
   });
 
   return (
-    <section ref={ref} data-tone="dark" aria-label="About Incial" className="relative bg-black text-white" style={{ height: `${100 + SCROLL_DVH}dvh` }}>
-      <div className="sticky top-0 flex h-dvh items-center justify-center px-6">
+    <section ref={ref} data-tone="dark" aria-label="About Incial" className="relative bg-black text-white" style={{ height: `${100 + SCROLL_DVH}svh` }}>
+      <div className="sticky top-0 flex h-svh items-center justify-center px-6">
         <p className="sr-only">{STATEMENT}</p>
         <div className="w-full">
           <div

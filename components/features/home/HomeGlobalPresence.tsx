@@ -146,10 +146,10 @@ function HomeGlobalPresenceContent({
       id="presence"
       data-tone="dark"
       aria-labelledby="global-presence-heading"
-      className={`relative z-20 overflow-hidden bg-black px-4 pb-[clamp(5rem,10dvh,8rem)] text-white md:px-12 ${
+      className={`relative z-20 overflow-hidden bg-black px-4 pb-[clamp(5rem,10svh,8rem)] text-white md:px-12 ${
         hasTestimonialsAbove
-          ? "-mt-[min(14dvh,16vw)] pt-[calc(min(14dvh,16vw)+clamp(11.5rem,21dvh,17rem))]"
-          : "pt-[clamp(8.5rem,16dvh,13rem)]"
+          ? "-mt-[min(14svh,16vw)] pt-[calc(min(14svh,16vw)+clamp(11.5rem,21svh,17rem))]"
+          : "pt-[clamp(8.5rem,16svh,13rem)]"
       }`}
     >
         {/* Subtle atmospheric blue glow behind the dark world-map stage */}
@@ -161,7 +161,7 @@ function HomeGlobalPresenceContent({
           className="pointer-events-none absolute left-1/2 top-1/3 h-[350px] w-[600px] -translate-x-1/2 rounded-full bg-gradient-to-b from-[#56A6FF]/12 via-transparent to-transparent blur-3xl will-change-transform"
         />
 
-        <div className="relative mx-auto flex max-w-[90rem] flex-col items-center justify-center gap-[clamp(2rem,4.5dvh,3.5rem)] text-center">
+        <div className="relative mx-auto flex max-w-[90rem] flex-col items-center justify-center gap-[clamp(2rem,4.5svh,3.5rem)] text-center">
           {showTitle && (
             <div className="flex flex-col items-center">
               <motion.h2
@@ -236,7 +236,7 @@ function HomeGlobalPresenceContent({
                 : undefined
             }
             transition={{ duration: 1.1, delay: 0.12, ease: EASE }}
-            className="-mx-4 w-[calc(100%+2rem)] will-change-[transform,opacity,filter] md:mx-0 md:w-[min(100%,calc(52dvh*2),84rem)]"
+            className="-mx-4 w-[calc(100%+2rem)] will-change-[transform,opacity,filter] md:mx-0 md:w-[min(100%,calc(52svh*2),84rem)]"
             style={{
               maskImage: "radial-gradient(ellipse at center, #000 66%, transparent 100%)",
               WebkitMaskImage: "radial-gradient(ellipse at center, #000 66%, transparent 100%)",

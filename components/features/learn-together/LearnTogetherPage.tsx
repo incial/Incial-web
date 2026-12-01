@@ -19,6 +19,7 @@ import StatsSection from "./StatsSection";
 import TestimonialsSection from "./TestimonialsSection";
 import CommunitySection from "./CommunitySection";
 import { useLearnTogetherContent } from "./useLearnTogetherContent";
+import { menuShift } from "@/lib/menuShift";
 
 /**
  * LearnTogether: a playful, colourful page on warm paper, unlike the black-and-white pages, but
@@ -83,7 +84,7 @@ export default function LearnTogetherPage() {
       <MenuFrame open={menuOpen} />
 
       <motion.div
-        animate={{ y: menuOpen ? 100 : 0 }}
+        animate={{ y: menuShift(menuOpen, 100) }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         onClick={() => menuOpen && setMenuOpen(false)}
         className={`relative origin-top overflow-x-clip text-[#151716] ${menuOpen ? "cursor-pointer" : ""}`}

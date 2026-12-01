@@ -30,7 +30,8 @@ export default function MenuFrame({ open }: MenuFrameProps) {
         borderTopRightRadius: open ? 24 : 0,
       }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className={`pointer-events-none fixed z-[39] ${onDark ? "menu-on-dark" : ""}`}
+      // phones have no frame: their menu is a drawer over the page, which stays where it is
+      className={`pointer-events-none fixed z-[39] max-md:hidden ${onDark ? "menu-on-dark" : ""}`}
       style={{ boxShadow: "0 0 0 200vmax var(--stage-frame)" }}
     />
   );

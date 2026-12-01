@@ -97,7 +97,9 @@ const nextConfig: NextConfig = {
           destination: "/index.md",
         },
       ],
-      afterFiles: [],
+      // the DataLabs logo was saved in the home content as "Datalabs.png", but the file is
+      // "datalabs.png" (the host's file system is case-sensitive)
+      afterFiles: [{ source: "/clients/Datalabs.png", destination: "/clients/datalabs.png" }],
       fallback: [],
     };
   },

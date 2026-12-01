@@ -51,9 +51,10 @@ function indexOfCurrentPage(links: ReadonlyArray<{ href: string }>, pathname: st
 }
 
 /**
- * Full-screen phone menu: a panel wipes up over the page, the page links rise into place as
- * large type, and the link under your finger (or the current page) is solid while the rest sit
- * dimmed. Closing wipes the panel back down.
+ * Full-screen phone menu: a panel slides in from the left over the page (which stays where it is),
+ * the page links rise into place as large type, and the link under your finger (or the current page)
+ * is solid while the rest sit dimmed. Closing slides the panel back out to the left. It moves by
+ * transform only, so the phone's compositor animates it without repainting the screen.
  */
 export const MobileMenu = ({ isOpen, onClose }: MobileMenuProps) => {
   const pathname = usePathname();
@@ -129,11 +130,11 @@ export const MobileMenu = ({ isOpen, onClose }: MobileMenuProps) => {
           aria-modal="true"
           aria-label="Menu"
           className="fixed inset-0 z-[60] overflow-hidden"
-          style={{ background: MENU_BG, color: MENU_INK, willChange: 'clip-path' }}
-          initial={{ clipPath: 'inset(100% 0% 0% 0%)' }}
-          animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
-          exit={{ clipPath: 'inset(100% 0% 0% 0%)' }}
-          transition={{ duration: 0.75, ease: WIPE_EASE }}
+          style={{ background: MENU_BG, color: MENU_INK, willChange: 'transform' }}
+          initial={{ x: '-100%' }}
+          animate={{ x: '0%' }}
+          exit={{ x: '-100%' }}
+          transition={{ duration: 0.6, ease: WIPE_EASE }}
         >
           {/* top bar: sits exactly where the page's own header does */}
           <motion.div

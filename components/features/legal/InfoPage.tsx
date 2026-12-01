@@ -6,6 +6,7 @@ import Header from "@/components/layout/Header";
 import MenuFrame from "@/components/layout/MenuFrame";
 import Footer from "@/components/layout/Footer";
 import ShaderHero from "@/components/ui/ShaderHero";
+import { menuShift } from "@/lib/menuShift";
 
 interface InfoPageProps {
   /** The page name, used for the heading and the last breadcrumb. */
@@ -25,7 +26,7 @@ export default function InfoPage({ title, tagline, children, footer = true }: In
       <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((open) => !open)} />
       <MenuFrame open={menuOpen} />
       <motion.div
-        animate={{ y: menuOpen ? 100 : 0 }}
+        animate={{ y: menuShift(menuOpen, 100) }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className="relative min-h-screen origin-top overflow-x-clip bg-[#f7f9f8] text-[#151716]"
         style={{ zIndex: 30 }}

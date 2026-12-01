@@ -80,7 +80,7 @@ const CLIENT_LOGO_FALLBACKS: Record<string, string> = {
   funfee: "/clients/funfee.png",
   "livelong-wealth": "/clients/livelong.png",
   livelong: "/clients/livelong.png",
-  datalabs: "/clients/Datalabs.png",
+  datalabs: "/clients/datalabs.png",
   blaupunkt: "/clients/blaupunkt.png",
   "blaupunkt-ev": "/clients/blaupunkt.png",
   voltant: "/clients/voltant.png",
@@ -144,7 +144,7 @@ function initials(name: string): string {
 const AVATAR_LOGOS = [
   { id: "homescapes", name: "Homescapes", src: "/clients/homescapes.png" },
   { id: "funfee", name: "Funfee", src: "/clients/funfee.png" },
-  { id: "datalabs", name: "DataLabs", src: "/clients/Datalabs.png" },
+  { id: "datalabs", name: "DataLabs", src: "/clients/datalabs.png" },
   { id: "blaupunkt", name: "Blaupunkt", src: "/clients/blaupunkt.png" },
   { id: "livelong", name: "Livelong Wealth", src: "/clients/livelong.png" },
 ] as const;
@@ -222,7 +222,7 @@ function HomeTestimonialsContent({
   });
   const curve = useTransform(scrollYProgress, (progress) => {
     const amount = Math.min(1, Math.max(0, progress / 0.35));
-    return `min(${14 * amount}dvh, ${16 * amount}vw)`;
+    return `min(${14 * amount}svh, ${16 * amount}vw)`;
   });
 
   return (
@@ -235,7 +235,7 @@ function HomeTestimonialsContent({
       <motion.div
         ref={surfaceRef}
         style={{ ["--section-curve" as string]: curve }}
-        className="relative bg-white px-6 pb-[clamp(6.5rem,13dvh,9.5rem)] pt-[clamp(2rem,4vw,3.5rem)] text-[#151716] [border-bottom-left-radius:50%_var(--section-curve)] [border-bottom-right-radius:50%_var(--section-curve)] md:px-12"
+        className="relative bg-white px-6 pb-[clamp(6.5rem,13svh,9.5rem)] pt-[clamp(2rem,4vw,3.5rem)] text-[#151716] [border-bottom-left-radius:50%_var(--section-curve)] [border-bottom-right-radius:50%_var(--section-curve)] md:px-12"
       >
         <div className="mx-auto max-w-[1260px] pt-[clamp(1.5rem,3vw,2.5rem)]">
           {/* Centered header: concise headline, subtitle, and hover-separated colored client logos below */}
@@ -274,7 +274,7 @@ function HomeTestimonialsContent({
 
           {/* 4 Portrait Case Story Cards: on phones one swipeable row (each card most of the screen
               wide, the next one peeking in) instead of four screens of scrolling */}
-          <div className={`mt-12 ${PHONE_ROW} sm:grid-cols-2 lg:grid-cols-4`}>
+          <div className={`mt-8 sm:mt-12 ${PHONE_ROW} sm:grid-cols-2 lg:grid-cols-4`}>
             {stories.map((card, index) => (
               <motion.div
                 key={card.id}
@@ -381,7 +381,7 @@ function HomeTestimonialsContent({
           </motion.div>
 
           {/* the quotes: a swipeable row on phones too */}
-          <div className={`mt-4 ${PHONE_ROW} sm:grid-cols-2 md:grid-cols-3`}>
+          <div className={`mt-0 sm:mt-4 ${PHONE_ROW} sm:grid-cols-2 md:grid-cols-3`}>
             {items.map((item, index) => {
               const logoSrc = logoForTestimonial(item, clients);
               return (

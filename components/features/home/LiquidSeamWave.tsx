@@ -165,14 +165,14 @@ export default function LiquidSeamWave({
     <div
       ref={wrapRef}
       aria-hidden="true"
-      className={`pointer-events-none relative z-30 -my-[clamp(3.5rem,7dvh,6rem)] w-full overflow-hidden leading-none ${className}`}
+      className={`pointer-events-none relative z-30 -my-[clamp(3.5rem,7svh,6rem)] w-full overflow-hidden leading-none ${className}`}
     >
       <svg
         viewBox="0 0 1440 120"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         preserveAspectRatio="none"
-        className="block h-[clamp(7rem,14dvh,12rem)] w-full"
+        className="block h-[clamp(7rem,14svh,12rem)] w-full"
       >
         <path
           ref={topPathRef}
