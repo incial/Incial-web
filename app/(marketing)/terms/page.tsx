@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import InfoPage, { LegalDocument } from "@/components/features/legal/InfoPage";
 import { loadSiteDetails } from "@/lib/agentContent";
+import { legalEmail } from "@/lib/siteContent";
 import { socialMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -17,8 +18,8 @@ const UPDATED = "29 November 2026";
 
 /** The website's terms of use (the site itself; client work is governed by each project's own agreement). */
 export default async function TermsPage() {
-  const { contact } = await loadSiteDetails();
-  const email = <a href={`mailto:${contact.email}`}>{contact.email}</a>;
+  const address = legalEmail(await loadSiteDetails());
+  const email = <a href={`mailto:${address}`}>{address}</a>;
   return (
     <InfoPage title="Terms of Use" tagline="The rules for using this website.">
       <LegalDocument

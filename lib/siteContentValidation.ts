@@ -72,8 +72,8 @@ function httpsLink(fields: Fields, key: string, path: string, errors: Errors, re
   return value;
 }
 
-function email(fields: Fields, key: string, path: string, errors: Errors): string {
-  const value = text(fields, key, path, SHORT, errors, true);
+function email(fields: Fields, key: string, path: string, errors: Errors, required = true): string {
+  const value = text(fields, key, path, SHORT, errors, required);
   if (value && !EMAIL.test(value)) errors.push({ path: `${path}.${key}`, message: "Enter a valid email address." });
   return value;
 }
@@ -142,6 +142,9 @@ export function validateSiteContent(input: unknown): { data: SiteContent | null;
   const data: SiteContent = {
     contact,
     careersEmail: email(body, "careersEmail", "site", errors),
+    // optional: empty uses the contact email
+    productsEmail: email(body, "productsEmail", "site", errors, false),
+    legalEmail: email(body, "legalEmail", "site", errors, false),
     careersLinkedIn: httpsLink(body, "careersLinkedIn", "site", errors, false),
     social,
   };

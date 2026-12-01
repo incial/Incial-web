@@ -17,6 +17,8 @@ export const DEFAULT_SITE: SiteContent = {
     location: "Kanjirappally, Kerala, India",
   },
   careersEmail: "careers@incial.in",
+  productsEmail: "",
+  legalEmail: "",
   careersLinkedIn: "https://linkedin.com/company/incial",
   social: [
     { platform: "LinkedIn", url: "https://www.linkedin.com/company/incial/" },
@@ -105,13 +107,27 @@ export const DEFAULT_HOME: HomeContent = {
   ],
 };
 
+/** The email shown on the Products page: its own one, or the contact email. */
+export function productsEmail(site: SiteContent): string {
+  return site.productsEmail || site.contact.email;
+}
+
+/** The email for privacy and terms questions: its own one, or the contact email. */
+export function legalEmail(site: SiteContent): string {
+  return site.legalEmail || site.contact.email;
+}
+
 /** The call link for a phone number as it reads ("+91 90745 49901" → "tel:+919074549901"). */
 export function phoneHref(phone: string): string {
   const digits = phone.replace(/[^\d+]/g, "");
   return digits ? `tel:${digits}` : "";
 }
 
-/** Saved site details over the defaults: any empty field (or list) falls back to its default. */
+/**
+ * Saved site details over the defaults: any empty field (or list) falls back to its default. The
+ * per-purpose emails stay as saved (empty meaning "use the contact email"); read them through
+ * `productsEmail()` / `legalEmail()`.
+ */
 export function mergeSite(saved: Partial<SiteContent> | null | undefined): SiteContent {
   if (!saved) return DEFAULT_SITE;
   const contact = saved.contact ?? DEFAULT_SITE.contact;
@@ -123,6 +139,8 @@ export function mergeSite(saved: Partial<SiteContent> | null | undefined): SiteC
       location: contact.location || DEFAULT_SITE.contact.location,
     },
     careersEmail: saved.careersEmail || DEFAULT_SITE.careersEmail,
+    productsEmail: saved.productsEmail ?? "",
+    legalEmail: saved.legalEmail ?? "",
     careersLinkedIn: saved.careersLinkedIn || DEFAULT_SITE.careersLinkedIn,
     social: saved.social && saved.social.length > 0 ? saved.social : DEFAULT_SITE.social,
   };

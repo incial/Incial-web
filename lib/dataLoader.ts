@@ -344,6 +344,10 @@ export interface SiteContent {
   contact: SiteContact;
   /** Where job applications go (the careers page). */
   careersEmail: string;
+  /** The email on the Products page; empty uses the contact email. */
+  productsEmail: string;
+  /** The email for privacy and terms questions (the Privacy and Terms pages); empty uses the contact email. */
+  legalEmail: string;
   /** The company page linked from the careers page. */
   careersLinkedIn: string;
   /** The icons in the header and menu, in order. */
