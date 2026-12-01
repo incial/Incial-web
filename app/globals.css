@@ -624,3 +624,38 @@ body {
     filter: none !important;
   }
 }
+
+/* The home lettering section's reveal: each letter pops up with a small overshoot when the section
+ * comes into view, delayed by its place in the sentence (set inline). Plain CSS animations, so the
+ * browser runs them without script and they stay smooth on phones. */
+.letter-pop {
+  opacity: 0;
+  transform: translateY(18px) scale(0.72);
+}
+
+.letter-pop[data-on] {
+  animation: letter-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes letter-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.72);
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter-pop,
+  .letter-pop[data-on] {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+}

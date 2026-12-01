@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Image from "@/components/ui/SiteImage";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 import type { CaseStudy } from "@/lib/dataLoader";
 import { projectPictureRect, startCaseZoom } from "./ZoomOverlay";
 
@@ -207,6 +207,7 @@ function StackItem({ study, onOpen, last }: { study: CaseStudy; onOpen: (zoom: Z
   const imageRef = useRef<HTMLDivElement>(null);
   const src = study.coverImage || study.heroImage || "";
   const href = `/case-studies/${study.slug}`;
+  const reduced = useReducedMotion();
 
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -218,7 +219,7 @@ function StackItem({ study, onOpen, last }: { study: CaseStudy; onOpen: (zoom: Z
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 40 }}
+      initial={reduced ? false : { opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-12%" }}
       transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
@@ -261,7 +262,10 @@ export default function CaseStudyGallery({ studies, id }: CaseStudyGalleryProps)
   }, []);
 
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end end"] });
-  const x = useTransform(scrollYProgress, (progress) => -progress * distance);
+  // the strip follows the scroll through a stiff spring: set straight from the scroll it lands a
+  // frame behind the browser's own scrolling (most of all in Firefox), which shows as shaking
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 260, damping: 40, mass: 0.35, restDelta: 0.0005 });
+  const x = useTransform(smoothProgress, (progress) => -progress * distance);
 
   const measure = useCallback(() => {
     const rail = railRef.current;
