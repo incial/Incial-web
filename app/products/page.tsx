@@ -10,6 +10,7 @@ import ProductsOutro from "@/components/features/products/ProductsOutro";
 import type { ProductsData, Product } from "@/lib/dataLoader";
 import { fetchCachedJson } from "@/lib/publicCache";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
+import { menuShift } from "@/lib/menuShift";
 
 // ── Page ───────────────────────────────────────────────────────────────────
 export default function ProductsPage() {
@@ -55,7 +56,7 @@ export default function ProductsPage() {
 
       <motion.div
         animate={{
-          y: menuOpen ? 100 : 0,
+          y: menuShift(menuOpen, 100),
         }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className="relative origin-top overflow-x-clip bg-[#f7f9f8] text-[#151716] min-h-screen"

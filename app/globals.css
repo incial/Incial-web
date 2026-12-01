@@ -615,3 +615,12 @@ body {
 .glass-tile-empty {
   visibility: hidden;
 }
+
+/* Phones and touch tablets: entrance animations that fade in from a blur (framer-motion writes the
+ * blur into the element's inline style) skip the blur and keep the fade and rise. Animating a blur
+ * filter repaints the element on every frame, which made the home page stutter on phones. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  [style*="blur("] {
+    filter: none !important;
+  }
+}

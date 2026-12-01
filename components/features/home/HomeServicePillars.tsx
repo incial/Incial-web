@@ -134,7 +134,7 @@ function DesktopPillarCard({ pillar, index, open, wide, resizes, reduced, onActi
   // what shows on an open card, and what only a closed one shows
   const opening = open ? "opacity-100" : "opacity-0";
   const closing = open ? "opacity-0" : "opacity-100";
-  const size = !resizes ? "h-full flex-1" : wide ? "h-full flex-[1.8]" : "h-[min(50dvh,34rem)] flex-1";
+  const size = !resizes ? "h-full flex-1" : wide ? "h-full flex-[1.8]" : "h-[min(50svh,34rem)] flex-1";
 
   return (
     <motion.article
@@ -188,7 +188,7 @@ function DesktopPillarCard({ pillar, index, open, wide, resizes, reduced, onActi
       <motion.span
         layout="position"
         aria-hidden
-        className={`px-6 pt-5 text-[clamp(3.25rem,min(5.5vw,8dvh),5rem)] font-light leading-none tracking-[-0.05em] text-[#151716]/[0.08] transition-opacity ${timing} ${closing}`}
+        className={`px-6 pt-5 text-[clamp(3.25rem,min(5.5vw,8svh),5rem)] font-light leading-none tracking-[-0.05em] text-[#151716]/[0.08] transition-opacity ${timing} ${closing}`}
       >
         {number}
       </motion.span>
@@ -199,7 +199,7 @@ function DesktopPillarCard({ pillar, index, open, wide, resizes, reduced, onActi
           <PillarIconBadge pillar={pillar} dark={open} />
           <h3
             className={`mt-3 max-w-[14ch] font-normal tracking-[-0.03em] ${
-              wide ? "text-[clamp(1.6rem,min(0.9rem+1.6vw,4.5dvh),2.4rem)] leading-[1.05]" : "text-[1.15rem] leading-snug"
+              wide ? "text-[clamp(1.6rem,min(0.9rem+1.6vw,4.5svh),2.4rem)] leading-[1.05]" : "text-[1.15rem] leading-snug"
             }`}
           >
             {wide ? pillar.title : pillar.label}
@@ -284,7 +284,7 @@ export default function HomeServicePillars() {
         id="pillars-heading"
         variants={RISE}
         className="max-w-[14ch] font-normal leading-[1.02] tracking-[-0.045em]"
-        style={{ fontSize: "clamp(2.4rem, min(1rem + 4vw, 8dvh), 5.5rem)" }}
+        style={{ fontSize: "clamp(2.4rem, min(1rem + 4vw, 8svh), 5.5rem)" }}
       >
         Four crafts, one roof.
       </motion.h2>
@@ -311,7 +311,7 @@ export default function HomeServicePillars() {
             ))}
           </div>
         )}
-        <div className="mt-[clamp(1rem,3dvh,1.75rem)]">
+        <div className="mt-[clamp(1rem,3svh,1.75rem)]">
           <LiquidButton href="/#contact" variant={SURFACE.button} className="px-6 py-3 text-[0.8rem]">
             Start a project <span aria-hidden>→</span>
           </LiquidButton>
@@ -331,7 +331,7 @@ export default function HomeServicePillars() {
           initial={reduced ? false : "hidden"}
           whileInView="shown"
           viewport={{ once: true, margin: "-8%" }}
-          className="-mx-5 mt-12 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="-mx-5 mb-[-1rem] mt-8 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overscroll-x-contain px-5 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {pillars.map((pillar, index) => (
             <div key={pillar.slug} className="flex w-[84%] shrink-0 snap-start flex-col">
@@ -348,10 +348,10 @@ export default function HomeServicePillars() {
       id="what-we-do"
       data-tone={SURFACE.tone}
       aria-labelledby="pillars-heading"
-      className={`relative px-10 pb-[clamp(5rem,10vw,8rem)] pt-[clamp(5.5rem,12dvh,8rem)] md:px-16 lg:px-20 overflow-x-clip ${SHEET} ${SURFACE.bg} ${SURFACE.ink}`}
+      className={`relative px-10 pb-[clamp(5rem,10vw,8rem)] pt-[clamp(5.5rem,12svh,8rem)] md:px-16 lg:px-20 overflow-x-clip ${SHEET} ${SURFACE.bg} ${SURFACE.ink}`}
     >
       {/* the grid hugs the content block, with the lines running on to the stage's edges (clipped there) */}
-      <div className="relative mx-auto flex w-full max-w-[1280px] flex-col gap-[clamp(1.75rem,5dvh,3.5rem)]">
+      <div className="relative mx-auto flex w-full max-w-[1280px] flex-col gap-[clamp(1.75rem,5svh,3.5rem)]">
         <GridFrameAround tone={SURFACE.tone} padX="1.5rem" padY="2.25rem" />
         {header}
         {/* the row is as tall as an open card, so a card widening never pushes the page below */}
@@ -363,7 +363,7 @@ export default function HomeServicePillars() {
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHoveredIndex(null);
           }}
-          className="flex h-[min(64dvh,44rem)] w-full flex-row items-center gap-5"
+          className="flex h-[min(64svh,44rem)] w-full flex-row items-center gap-5"
         >
           {pillars.map((pillar, index) => (
             <DesktopPillarCard

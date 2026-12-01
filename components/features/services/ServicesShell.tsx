@@ -9,6 +9,7 @@ import LiquidButton from "@/components/ui/LiquidButton";
 import { useSiteContent } from "@/lib/useSiteContent";
 import { useCurvedEdge } from "@/hooks/useCurvedEdge";
 import { RISE } from "./PillarSections";
+import { menuShift } from "@/lib/menuShift";
 
 /** The open menu bar is black on these light pages (and its frame with it), as on the home page. */
 
@@ -83,7 +84,7 @@ export default function ServicesShell({ children }: { children: React.ReactNode 
       <Header menuOpen={menuOpen} onToggleMenu={() => setMenuOpen((open) => !open)} />
       <MenuFrame open={menuOpen} />
       <motion.main
-        animate={{ y: menuOpen ? "6.25rem" : 0 }}
+        animate={{ y: menuShift(menuOpen, "6.25rem") }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         onClick={() => menuOpen && setMenuOpen(false)}
         className={`relative z-30 origin-top overflow-x-clip bg-black text-[#151716] ${menuOpen ? "cursor-pointer" : ""}`}

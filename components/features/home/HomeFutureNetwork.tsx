@@ -14,7 +14,7 @@ const REVEAL_AHEAD = 1.35;
  * How much extra scrolling the section holds on screen for (a CSS length per breakpoint): half a
  * screen on wider screens, less on phones, where a long pause on one heading reads as blank space.
  */
-const HOLD_CLASS = "[--hold:20dvh] md:[--hold:50dvh]";
+const HOLD_CLASS = "[--hold:20svh] md:[--hold:50svh]";
 /** How long the glide onto the section takes when a quick flick is caught, in seconds. */
 const CATCH_S = 0.55;
 
@@ -406,13 +406,13 @@ export default function HomeFutureNetwork() {
       <LiquidSeamWave topColor="#000000" bottomColor="#ffffff" />
       {/* a short hold: the section stays on screen for half a screen of scrolling, so a quick scroll
           still shows it before the services cards arrive (no sliding sheet; the page simply pauses) */}
-      <div ref={holdRef} className={`relative z-20 bg-white ${HOLD_CLASS} md:h-[calc(100dvh+var(--hold))]`}>
+      <div ref={holdRef} className={`relative z-20 bg-white ${HOLD_CLASS} md:h-[calc(100svh+var(--hold))]`}>
       <section
         ref={sectionRef}
         id="services"
         data-tone="light"
         aria-labelledby="services-editorial-heading"
-        className="relative isolate flex flex-col items-center justify-center overflow-x-clip bg-white px-5 py-[clamp(5rem,12dvh,7rem)] text-[#151716] md:sticky md:top-0 md:h-dvh md:px-16 md:py-[clamp(7rem,13dvh,12rem)] lg:px-20"
+        className="relative isolate flex flex-col items-center justify-center overflow-x-clip bg-white px-5 py-[clamp(5rem,12svh,7rem)] text-[#151716] md:sticky md:top-0 md:h-svh md:px-16 md:py-[clamp(7rem,13svh,12rem)] lg:px-20"
       >
         {/* the same box as the services section's content (same side padding, 1280px cap), so the
             grid drawn around it lines up with the services grid below and reads as one continuous grid */}

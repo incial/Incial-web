@@ -87,7 +87,7 @@ export const DEFAULT_HOME: HomeContent = {
       metric: "Global U.S. AI positioning",
       imageSrc: "/images/services/service-monitor.jpg",
       videoSrc: "/videos/cases/datalabs.mp4",
-      logoSrc: "/clients/Datalabs.png",
+      logoSrc: "/clients/datalabs.png",
       position: "50% 38%",
     },
     {

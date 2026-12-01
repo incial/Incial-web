@@ -21,6 +21,7 @@ import type { AboutData, TeamMember } from "@/lib/dataLoader";
 import { fetchCachedJson } from "@/lib/publicCache";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
 import { Crosshair } from "@/components/ui/GridFrame";
+import { menuShift } from "@/lib/menuShift";
 
 const FALLBACK_HERO = "/images/about/Team-Photo.webp";
 const FALLBACK_BRAND = "/images/about/imgBrand.webp";
@@ -498,7 +499,7 @@ export default function AboutSection({
 
       <motion.div
         animate={{
-          y: menuOpen ? 100 : 0,
+          y: menuShift(menuOpen, 100),
         }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         className="relative min-h-screen origin-top overflow-x-clip bg-[#f7f9f8] text-[#151716]"

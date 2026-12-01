@@ -24,7 +24,7 @@ export default function ClientSection({ exit }: { exit?: MotionValue<number> }) 
   const headingOpacity = useTransform(rise, [0.15, 0.7], [0, 1]);
   const testimonialsY = useTransform(rise, (p) => (1 - p) * 220);
   // while the contact section rises over this one, this layer drifts up slowly and dims
-  const layerY = useTransform(exitProgress, (e) => `${-e * 30}dvh`);
+  const layerY = useTransform(exitProgress, (e) => `${-e * 30}svh`);
   const layerOpacity = useTransform(exitProgress, (e) => 1 - 0.55 * e);
   const layerScale = useTransform(exitProgress, (e) => 1 - 0.05 * e);
 
@@ -32,7 +32,7 @@ export default function ClientSection({ exit }: { exit?: MotionValue<number> }) 
     <section
       ref={sectionRef}
       id="client"
-      className="relative flex h-dvh min-h-[34rem] w-full flex-col justify-center overflow-hidden bg-stage py-14 text-stage-ink md:py-16"
+      className="relative flex h-svh min-h-[34rem] w-full flex-col justify-center overflow-hidden bg-stage py-14 text-stage-ink md:py-16"
     >
       <motion.div
         style={{ y: layerY, opacity: layerOpacity, scale: layerScale }}

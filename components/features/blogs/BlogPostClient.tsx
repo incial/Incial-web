@@ -9,6 +9,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ShaderHero from "@/components/ui/ShaderHero";
 import type { BlogPost } from "@/lib/dataLoader";
+import { menuShift } from "@/lib/menuShift";
 
 interface BlogPostClientProps {
   post: BlogPost;
@@ -315,7 +316,7 @@ export default function BlogPostClient({ post, relatedPosts }: BlogPostClientPro
       <MenuFrame open={menuOpen} />
 
       <motion.div
-        animate={{ y: menuOpen ? 100 : 0 }}
+        animate={{ y: menuShift(menuOpen, 100) }}
         transition={{ duration: 0.5, ease: EASE }}
         className="relative origin-top overflow-x-clip bg-white text-[#151716] min-h-screen"
         style={{ zIndex: 30 }}

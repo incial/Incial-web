@@ -14,6 +14,7 @@ import HomeStatement from "./HomeStatement";
 import HomeTestimonials from "./HomeTestimonials";
 import { markIntroSeen, useIntroSeen } from "./introSession";
 import { useLandingHash, useResetLandingHashOnLeave } from "./landingHash";
+import { menuShift } from "@/lib/menuShift";
 
 /**
  * The home page: the intro on black (the words and the rising globe over the shader), the light
@@ -88,7 +89,7 @@ export default function HomePage({ active }: { active: boolean }) {
       <MenuFrame open={menuOpen} />
       {/* the page slides down under the open menu, as on the other pages */}
       <motion.main
-        animate={{ y: menuOpen ? "6.25rem" : 0 }}
+        animate={{ y: menuShift(menuOpen, "6.25rem") }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         onClick={() => menuOpen && setMenuOpen(false)}
         className={`relative z-30 origin-top overflow-x-clip bg-white ${menuOpen ? "cursor-pointer" : ""}`}
@@ -105,7 +106,7 @@ export default function HomePage({ active }: { active: boolean }) {
           <HomeHero play={revealing} />
         </div>
         {/* the statement starts under the hero, so its curved bottom edge opens onto black */}
-        <div className="-mt-[min(14dvh,16vw)]">
+        <div className="-mt-[min(14svh,16vw)]">
           <HomeStatement />
         </div>
         <HomeFutureNetwork />
