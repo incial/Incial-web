@@ -5,6 +5,7 @@ import Image from "@/components/ui/SiteImage";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { GridFrameAround } from "@/components/ui/GridFrame";
 import LiquidButton from "@/components/ui/LiquidButton";
+import { productsEmail } from "@/lib/siteContent";
 import { useSiteContent } from "@/lib/useSiteContent";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -43,8 +44,8 @@ function FloatChip({ children, delay }: { children: ReactNode; delay: number }) 
  * sub-line and a way to get in touch (Start a project, or email), centred on the pale page.
  */
 export default function ProductsOutro() {
-  // the contact email edited at /admin/site
-  const { contact } = useSiteContent();
+  // the Products email edited at /admin/site (the contact email when it is left empty)
+  const email = productsEmail(useSiteContent());
   return (
     <section className="relative flex w-full flex-col items-center justify-center overflow-x-clip px-5 py-16 text-center text-[#151716] md:min-h-[78dvh] md:px-16 md:py-0 lg:px-20">
       {/* the home page's grid frame: hairlines round the words, a "+" at each corner, ends faded */}
@@ -88,10 +89,10 @@ export default function ProductsOutro() {
           Start a project <span aria-hidden>→</span>
         </LiquidButton>
         <a
-          href={`mailto:${contact.email}`}
+          href={`mailto:${email}`}
           className="text-sm font-medium text-[#151716]/70 underline decoration-black/20 underline-offset-4 transition-colors hover:text-[#151716] hover:decoration-black/60"
         >
-          or email {contact.email}
+          or email {email}
         </a>
       </motion.div>
       </div>

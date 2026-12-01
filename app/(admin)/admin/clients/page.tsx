@@ -85,7 +85,6 @@ export default function AdminClientsPage() {
     }
   }
 
-  const placed = data.clients.filter((client) => client.location).length;
   const active = editing !== null ? data.clients[editing] : undefined;
 
   return (
@@ -108,7 +107,7 @@ export default function AdminClientsPage() {
         {/* the logos fill the main column */}
         <Panel
           title={`Client logos (${data.clients.length})`}
-          description={`${placed} of ${data.clients.length} placed on the world map. Click a logo to edit it.`}
+          description="Click a logo to edit it."
           actions={<SectionVisibilityToggle sectionId="client-logos" label="Show logos" />}
         >
           <LogoReviewSummary clients={data.clients} />

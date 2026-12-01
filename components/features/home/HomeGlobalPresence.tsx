@@ -111,13 +111,14 @@ function HomeGlobalPresenceContent({
     fetchCachedJson<TrustData>("/api/admin/trust")
       .then((payload) => {
         if (cancelled || !payload) return;
+        // the map pins saved at /admin/trust always apply, whatever the copy around them says
+        if (Array.isArray(payload.locations)) setSavedLocations(payload.locations);
         // Preserve the new Global Presence copy if the CMS still holds the legacy "Why Trust Incial?" payload.
         if (isLegacyTrustPayload(payload)) return;
 
         if (payload.title?.trim()) setTitle(payload.title.trim());
         if (payload.subtitle?.trim()) setSubtitle(payload.subtitle.trim());
         if (payload.stats?.length) setStats(payload.stats);
-        if (Array.isArray(payload.locations)) setSavedLocations(payload.locations);
       })
       .catch(() => {});
 

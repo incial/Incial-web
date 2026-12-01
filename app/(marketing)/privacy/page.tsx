@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import InfoPage, { LegalDocument } from "@/components/features/legal/InfoPage";
 import { loadSiteDetails } from "@/lib/agentContent";
+import { legalEmail } from "@/lib/siteContent";
 import { socialMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -16,8 +17,10 @@ const UPDATED = "29 November 2026";
 
 /** How the website handles personal information (written from what the site actually does). */
 export default async function PrivacyPage() {
-  const { contact, careersEmail } = await loadSiteDetails();
-  const email = <a href={`mailto:${contact.email}`}>{contact.email}</a>;
+  const site = await loadSiteDetails();
+  const { contact, careersEmail } = site;
+  const address = legalEmail(site);
+  const email = <a href={`mailto:${address}`}>{address}</a>;
   return (
     <InfoPage title="Privacy Policy" tagline="What we collect, why, and what you can ask us to do with it.">
       <LegalDocument

@@ -69,7 +69,7 @@ export default function SiteAdminPage() {
       />
 
       <div className="flex flex-col gap-6">
-        <Panel title="Contact" description="Shown in the home page's contact section and the footer. The call button dials the phone number's digits.">
+        <Panel title="Contact" description="Shown in the contact section, the footer, the Services pages and the Privacy page. The call button dials the phone number's digits.">
           <div className="grid gap-3 @2xl:grid-cols-2">
             <TextInput label="Email" type="email" value={current.contact.email} onChange={(value) => changeContact({ email: value })} placeholder="hello@incial.in" />
             <TextInput label="Phone" value={current.contact.phone} onChange={(value) => changeContact({ phone: value })} placeholder="+91 90745 49901" />
@@ -81,6 +81,27 @@ export default function SiteAdminPage() {
               description="wa.me/ followed by the number with its country code and no spaces."
             />
             <TextInput label="Location" value={current.contact.location} onChange={(value) => changeContact({ location: value })} placeholder="Kanjirappally, Kerala, India" />
+          </div>
+        </Panel>
+
+        <Panel title="Emails by page" description="Leave one empty to show the contact email there.">
+          <div className="grid gap-3 @2xl:grid-cols-2">
+            <TextInput
+              label="Products email"
+              type="email"
+              value={current.productsEmail}
+              onChange={(value) => change({ productsEmail: value })}
+              placeholder={current.contact.email}
+              description="Shown at the end of the Products page."
+            />
+            <TextInput
+              label="Privacy & terms email"
+              type="email"
+              value={current.legalEmail}
+              onChange={(value) => change({ legalEmail: value })}
+              placeholder={current.contact.email}
+              description="Where the Privacy and Terms pages send questions."
+            />
           </div>
         </Panel>
 
