@@ -13,3 +13,46 @@ export const PHONE_ROW =
 
 /** A card in a phone row: 80% of the screen wide and snapping to the row's start. */
 export const PHONE_ROW_ITEM = "w-[80%] shrink-0 snap-start sm:w-auto";
+
+/** After this long the row's cards have finished their entrance, so the row stops re-aligning. */
+const SETTLE_MS = 2500;
+
+/**
+ * A swipe row's ref (`ref={startAtFirstCard}`): the row opens on its first card. A snapping row can
+ * otherwise open part-way along: the browser restores an old scroll position, or the cards change
+ * size during their entrance and the snap lands on a later card. It re-aligns after layout and when
+ * the row first scrolls into view, and stops as soon as the visitor touches the row, so it never
+ * fights a swipe. Does nothing from 640px up, where the row is a grid.
+ */
+export function startAtFirstCard(row: HTMLDivElement | null): (() => void) | undefined {
+  if (!row) return undefined;
+  let touched = false;
+  const timers: number[] = [];
+  const toStart = () => {
+    if (!touched && row.scrollLeft !== 0) row.scrollTo({ left: 0, behavior: "auto" });
+  };
+  const onTouch = () => {
+    touched = true;
+  };
+  const frame = requestAnimationFrame(toStart);
+  timers.push(window.setTimeout(toStart, 400), window.setTimeout(toStart, 1200));
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    toStart();
+    // and once the cards' entrance has run
+    timers.push(window.setTimeout(toStart, 700));
+    timers.push(window.setTimeout(() => observer.disconnect(), SETTLE_MS));
+  });
+  observer.observe(row);
+  row.addEventListener("pointerdown", onTouch, { passive: true });
+  row.addEventListener("touchstart", onTouch, { passive: true });
+  row.addEventListener("wheel", onTouch, { passive: true });
+  return () => {
+    cancelAnimationFrame(frame);
+    timers.forEach((timer) => window.clearTimeout(timer));
+    observer.disconnect();
+    row.removeEventListener("pointerdown", onTouch);
+    row.removeEventListener("touchstart", onTouch);
+    row.removeEventListener("wheel", onTouch);
+  };
+}

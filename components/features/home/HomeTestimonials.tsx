@@ -11,7 +11,7 @@ import type { Client, Testimonial } from "@/lib/dataLoader";
 import { normalizeImageUrl } from "@/lib/imageUtils";
 import { useClientsData } from "@/lib/useClientsData";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
-import { PHONE_ROW, PHONE_ROW_ITEM } from "./phoneRow";
+import { PHONE_ROW, PHONE_ROW_ITEM, startAtFirstCard } from "./phoneRow";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -274,7 +274,7 @@ function HomeTestimonialsContent({
 
           {/* 4 Portrait Case Story Cards: on phones one swipeable row (each card most of the screen
               wide, the next one peeking in) instead of four screens of scrolling */}
-          <div className={`mt-8 sm:mt-12 ${PHONE_ROW} sm:grid-cols-2 lg:grid-cols-4`}>
+          <div ref={startAtFirstCard} className={`mt-8 sm:mt-12 ${PHONE_ROW} sm:grid-cols-2 lg:grid-cols-4`}>
             {stories.map((card, index) => (
               <motion.div
                 key={card.id}
@@ -381,7 +381,7 @@ function HomeTestimonialsContent({
           </motion.div>
 
           {/* the quotes: a swipeable row on phones too */}
-          <div className={`mt-0 sm:mt-4 ${PHONE_ROW} sm:grid-cols-2 md:grid-cols-3`}>
+          <div ref={startAtFirstCard} className={`mt-0 sm:mt-4 ${PHONE_ROW} sm:grid-cols-2 md:grid-cols-3`}>
             {items.map((item, index) => {
               const logoSrc = logoForTestimonial(item, clients);
               return (
