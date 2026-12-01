@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMotionValueEvent, useScroll } from "framer-motion";
 
 /** Where the header sits: the section showing under this line decides its ink. */
 const HEADER_LINE_PX = 40;
+
+/** While the page scrolls, the header checks its tone at most this often (ms). */
+const SCROLL_CHECK_MS = 100;
 
 /**
  * Below this share of the screen's width an element is a detail (a card, an avatar, a picture)
@@ -82,7 +85,24 @@ function isDarkBackground(element: Element): boolean | null {
 export function useHeaderOnDark(): boolean {
   const [onDark, setOnDark] = useState(false);
   const { scrollY } = useScroll();
-  useMotionValueEvent(scrollY, "change", () => setOnDark(isDarkUnderHeader()));
+  // the tone only changes when a new section reaches the header, so while scrolling it is checked
+  // about ten times a second (each check asks the browser for layout and styles mid-scroll, which
+  // done on every frame made scrolling stutter), plus once more when the scroll settles
+  const throttle = useRef<{ timer: number; last: number }>({ timer: 0, last: 0 });
+  useMotionValueEvent(scrollY, "change", () => {
+    const state = throttle.current;
+    const now = performance.now();
+    window.clearTimeout(state.timer);
+    if (now - state.last >= SCROLL_CHECK_MS) {
+      state.last = now;
+      setOnDark(isDarkUnderHeader());
+    }
+    state.timer = window.setTimeout(() => {
+      state.last = performance.now();
+      setOnDark(isDarkUnderHeader());
+    }, SCROLL_CHECK_MS);
+  });
+  useEffect(() => () => window.clearTimeout(throttle.current.timer), []);
 
   useEffect(() => {
     const check = () => setOnDark(isDarkUnderHeader());

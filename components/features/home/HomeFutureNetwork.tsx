@@ -57,10 +57,16 @@ const PHONE_LINES = [
 ] as const;
 
 const SLIDE_EASE = [0.76, 0, 0.24, 1] as const;
-const LETTER_BOUNCE = { type: "spring", stiffness: 780, damping: 18, mass: 0.3 } as const;
 const ICON_SPRING = { type: "spring", stiffness: 480, damping: 18, mass: 0.45 } as const;
-const STEP_INTERVAL_MS = 16;
-const STEPS_PER_TICK = 2;
+/**
+ * One step of the reveal (a letter, or a beat before a photo or the logo), in milliseconds. The
+ * whole sequence is scheduled at once when the section comes into view: each letter is a CSS
+ * animation with its own delay, and the photos and logo spring in on their own delays, so nothing
+ * re-renders while it plays.
+ */
+const STEP_MS = 8;
+/** A step's delay in seconds, for the framer-motion springs. */
+const stepDelay = (step: number) => (step * STEP_MS) / 1000;
 const MIN_SWITCH_MS = 1200;
 const MAX_SWITCH_MS = 1900;
 
@@ -79,18 +85,19 @@ const STEP = {
 } as const;
 
 /**
- * Renders a text phrase letter by letter; each arriving character pops in with an underdamped
- * spring bounce as the sequential reveal reaches its index.
+ * Renders a text phrase letter by letter; once the section is in view each character pops in with a
+ * small overshoot, one step after the one before it (`.letter-pop` in globals.css). The browser runs
+ * these as CSS animations, so they stay smooth on phones.
  */
 function LetterRun({
   text,
   startIndex,
-  lit,
+  active,
   reduced,
 }: {
   text: string;
   startIndex: number;
-  lit: number;
+  active: boolean;
   reduced: boolean;
 }) {
   return (
@@ -103,25 +110,15 @@ function LetterRun({
             </span>
           );
         }
-        const visible = reduced || startIndex + offset < lit;
         return (
-          <motion.span
+          <span
             key={offset}
-            initial={false}
-            animate={
-              reduced
-                ? { opacity: 1, y: 0, scale: 1 }
-                : {
-                    opacity: visible ? 1 : 0,
-                    y: visible ? 0 : 18,
-                    scale: visible ? 1 : 0.72,
-                  }
-            }
-            transition={reduced ? { duration: 0 } : LETTER_BOUNCE}
-            className="inline-block origin-bottom"
+            data-on={active || undefined}
+            style={reduced ? undefined : { animationDelay: `${(startIndex + offset) * STEP_MS}ms` }}
+            className={`inline-block origin-bottom ${reduced ? "" : "letter-pop"}`}
           >
             {char}
-          </motion.span>
+          </span>
         );
       })}
     </>
@@ -132,6 +129,8 @@ interface EditorialPhotoFrameProps {
   initialIndex: number;
   minWidthClass: string;
   lit: boolean;
+  /** Seconds after `lit` turns on before the frame springs in (its place in the reveal). */
+  delay?: number;
   reduced: boolean;
   tilt?: number;
   /** The photos it rotates through (edited at /admin/home). */
@@ -148,6 +147,7 @@ function EditorialPhotoFrame({
   initialIndex,
   minWidthClass,
   lit,
+  delay = 0,
   reduced,
   tilt = -2,
   photos,
@@ -204,7 +204,7 @@ function EditorialPhotoFrame({
         scale: shown ? 1 : 0.78,
         rotate: shown ? 0 : tilt,
       }}
-      transition={reduced ? { duration: 0 } : ICON_SPRING}
+      transition={reduced ? { duration: 0 } : { ...ICON_SPRING, delay: shown ? delay : 0 }}
       className={`block flex-1 will-change-transform ${minWidthClass}`}
     >
       <span className={`relative block w-full overflow-hidden bg-[#151716] shadow-[0_14px_32px_-18px_rgba(0,0,0,0.35)] ${boxClass}`}>
@@ -235,7 +235,7 @@ function EditorialPhotoFrame({
 /**
  * Floating circular Incial mark with a borderless charcoal core and a soft pulsing blue highlight.
  */
-function LogoChip({ lit, reduced }: { lit: boolean; reduced: boolean }) {
+function LogoChip({ lit, reduced, delay = 0 }: { lit: boolean; reduced: boolean; delay?: number }) {
   const shown = reduced || lit;
 
   return (
@@ -246,7 +246,7 @@ function LogoChip({ lit, reduced }: { lit: boolean; reduced: boolean }) {
         opacity: shown ? 1 : 0,
         scale: shown ? 1 : 0.55,
       }}
-      transition={reduced ? { duration: 0 } : ICON_SPRING}
+      transition={reduced ? { duration: 0 } : { ...ICON_SPRING, delay: shown ? delay : 0 }}
       className="relative ml-[0.14em] inline-block align-middle will-change-transform"
     >
       <motion.span
@@ -282,7 +282,7 @@ function LogoChip({ lit, reduced }: { lit: boolean; reduced: boolean }) {
  * Services editorial centerpiece placed between HomeStatement and HomeServicePillars:
  * - Clean white section rising out of the black HomeStatement on a flat liquid-wave seam, and
  *   flowing straight into the light pillars section below.
- * - Fast sequential letter-by-letter bounce reveal + random 1.2–1.9s photo cycling.
+ * - A sequential letter-by-letter reveal (CSS animations, scheduled at once) + random 1.2–1.9s photo cycling.
  */
 export default function HomeFutureNetwork() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -292,7 +292,6 @@ export default function HomeFutureNetwork() {
   const phoneLetteringRef = useRef<HTMLDivElement>(null);
   useFitWidestLine(phoneLetteringRef);
   const [active, setActive] = useState(false);
-  const [lit, setLit] = useState(0);
 
   useEffect(() => {
     const node = sectionRef.current;
@@ -382,24 +381,6 @@ export default function HomeFutureNetwork() {
     };
   }, [reduced]);
 
-  useEffect(() => {
-    if (reduced || !active) return;
-    let timerId = 0;
-    timerId = window.setInterval(() => {
-      setLit((current) => {
-        if (current >= STEP.total) {
-          window.clearInterval(timerId);
-          return current;
-        }
-        const next = Math.min(STEP.total, current + STEPS_PER_TICK);
-        if (next >= STEP.total) {
-          window.clearInterval(timerId);
-        }
-        return next;
-      });
-    }, STEP_INTERVAL_MS);
-    return () => window.clearInterval(timerId);
-  }, [active, reduced]);
 
   return (
     <>
@@ -433,7 +414,7 @@ export default function HomeFutureNetwork() {
                 <LetterRun
                   text="Branding,"
                   startIndex={STEP.line1TextStart}
-                  lit={lit}
+                  active={active}
                   reduced={reduced}
                 />
               </span>
@@ -441,7 +422,8 @@ export default function HomeFutureNetwork() {
                 photos={letteringPhotos}
                 initialIndex={0}
                 minWidthClass="min-w-[2.4em]"
-                lit={lit > STEP.box1Trigger}
+                lit={active}
+                delay={stepDelay(STEP.box1Trigger)}
                 reduced={reduced}
                 tilt={-1.5}
               />
@@ -453,7 +435,8 @@ export default function HomeFutureNetwork() {
                 photos={letteringPhotos}
                 initialIndex={1}
                 minWidthClass="min-w-[1.15em]"
-                lit={lit > STEP.box2Trigger}
+                lit={active}
+                delay={stepDelay(STEP.box2Trigger)}
                 reduced={reduced}
                 tilt={2}
               />
@@ -461,7 +444,7 @@ export default function HomeFutureNetwork() {
                 <LetterRun
                   text="Technology &"
                   startIndex={STEP.line2TextStart}
-                  lit={lit}
+                  active={active}
                   reduced={reduced}
                 />
               </span>
@@ -473,7 +456,7 @@ export default function HomeFutureNetwork() {
                 <LetterRun
                   text="Experiences"
                   startIndex={STEP.line3TextStart}
-                  lit={lit}
+                  active={active}
                   reduced={reduced}
                 />
               </span>
@@ -481,7 +464,8 @@ export default function HomeFutureNetwork() {
                 photos={letteringPhotos}
                 initialIndex={2}
                 minWidthClass="min-w-[1.9em]"
-                lit={lit > STEP.box3Trigger}
+                lit={active}
+                delay={stepDelay(STEP.box3Trigger)}
                 reduced={reduced}
                 tilt={-2}
               />
@@ -493,7 +477,8 @@ export default function HomeFutureNetwork() {
                 photos={letteringPhotos}
                 initialIndex={3}
                 minWidthClass="min-w-[1.5em]"
-                lit={lit > STEP.box4Trigger}
+                lit={active}
+                delay={stepDelay(STEP.box4Trigger)}
                 reduced={reduced}
                 tilt={1.5}
               />
@@ -502,11 +487,11 @@ export default function HomeFutureNetwork() {
                   <LetterRun
                     text="That Scale."
                     startIndex={STEP.line4TextStart}
-                    lit={lit}
+                    active={active}
                     reduced={reduced}
                   />
                 </span>
-                <LogoChip lit={lit > STEP.logoTrigger} reduced={reduced} />
+                <LogoChip lit={active} delay={stepDelay(STEP.logoTrigger)} reduced={reduced} />
               </span>
             </div>
           </div>
@@ -521,14 +506,15 @@ export default function HomeFutureNetwork() {
             {PHONE_LINES.map((line, index) => (
               <div key={line.text} className="flex w-full flex-col items-center gap-y-[0.26em]">
                 <p data-fit-line className="inline-flex items-baseline whitespace-nowrap text-center">
-                  <LetterRun text={line.text} startIndex={STEP[line.start]} lit={lit} reduced={reduced} />
-                  {index === PHONE_LINES.length - 1 && <LogoChip lit={lit > STEP.logoTrigger} reduced={reduced} />}
+                  <LetterRun text={line.text} startIndex={STEP[line.start]} active={active} reduced={reduced} />
+                  {index === PHONE_LINES.length - 1 && <LogoChip lit={active} delay={stepDelay(STEP.logoTrigger)} reduced={reduced} />}
                 </p>
                 <EditorialPhotoFrame
                   photos={letteringPhotos}
                   initialIndex={index}
                   minWidthClass="w-full"
-                  lit={lit > STEP[line.trigger]}
+                  lit={active}
+                  delay={stepDelay(STEP[line.trigger])}
                   reduced={reduced}
                   tilt={index % 2 === 0 ? -1 : 1}
                   boxClass="h-[1.45em] rounded-[0.18em]"

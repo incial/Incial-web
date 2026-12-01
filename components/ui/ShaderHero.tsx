@@ -45,7 +45,8 @@ function ramp(value: number, from: number, to: number): number {
 /**
  * A black opening (full-screen, or a shorter band with `compact`), the same as the Products page: a
  * plain near-black surface, a faint square grid, an optional picture, breadcrumbs, a heading, and the "Scroll down" hint. Its lower corners are
- * square at the top of the page and round off as it scrolls away, and its words fade as it goes.
+ * square at the top of the page and round off as it scrolls away, and its words fade as it goes
+ * (they scroll with the page: nothing here is moved against the scroll, so nothing shakes).
  */
 export default function ShaderHero({
   breadcrumbs,
@@ -62,11 +63,10 @@ export default function ShaderHero({
   const ref = useRef<HTMLElement>(null);
   const pathname = usePathname();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  // While the hero scrolls away, its words move down at half the scroll speed, so they stay in the
-  // middle of the black that is still on screen (instead of leaving with the top of the page), and
-  // fade only once that space gets small.
-  const opacity = useTransform(scrollYProgress, (progress) => 1 - ramp(progress, 0.45, 0.75));
-  const contentY = useTransform(scrollYProgress, (progress) => `${progress * 50}dvh`);
+  // While the hero scrolls away, its words scroll with it and fade once most of it has gone. (They
+  // used to be held back at half the scroll speed, but a position set from script against the
+  // scroll always lands a frame late, so the words shook, most of all in Firefox-based browsers.)
+  const opacity = useTransform(scrollYProgress, (progress) => 1 - ramp(progress, 0.3, 0.7));
   // the hint belongs to the first screen: it fades as soon as scrolling starts, so it never sits
   // inside the curved bottom edge while the hero scrolls away
   const hintOpacity = useTransform(scrollYProgress, (progress) => 1 - ramp(progress, 0, 0.08));
@@ -99,7 +99,7 @@ export default function ShaderHero({
 
       {banner !== null && <div className="pointer-events-none absolute inset-0 z-[2]">{banner}</div>}
 
-      <motion.div style={{ opacity, y: contentY }} className="relative z-10 flex max-w-3xl flex-col items-center">
+      <motion.div style={{ opacity }} className="relative z-10 flex max-w-3xl flex-col items-center">
         <div className="mb-8 flex justify-center">
           <Breadcrumbs items={breadcrumbs} variant="pill" size="lg" />
         </div>

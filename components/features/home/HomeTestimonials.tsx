@@ -3,9 +3,10 @@
 import { useMemo, useRef, useState } from "react";
 import Image from "@/components/ui/SiteImage";
 import Link from "next/link";
-import { motion, useReducedMotion, useScroll, useTransform, type Variants } from "framer-motion";
+import { motion, useReducedMotion, useScroll, type Variants } from "framer-motion";
 import { useTilt } from "@/hooks/useTilt";
 import CardVideo from "./CardVideo";
+import ScrollCurveBackground from "./ScrollCurveBackground";
 import { useHomeContent } from "@/lib/useSiteContent";
 import type { Client, Testimonial } from "@/lib/dataLoader";
 import { normalizeImageUrl } from "@/lib/imageUtils";
@@ -39,14 +40,15 @@ const BLUR_UP: Variants = {
 };
 
 // the delay lives in the variant (`custom` is the card's index): a variant's own transition
-// overrides the element's `transition` prop, so a delay set there would be ignored
+// overrides the element's `transition` prop, so a delay set there would be ignored. Transform and
+// opacity only: the cards are large (some hold a playing clip), and blurring them as they rise made
+// the section stutter on phones.
 const FADE_UP: Variants = {
-  hidden: { opacity: 0, y: 30, scale: 0.96, filter: "blur(10px)" },
+  hidden: { opacity: 0, y: 30, scale: 0.96 },
   shown: (index: number = 0) => ({
     opacity: 1,
     y: 0,
     scale: 1,
-    filter: "blur(0px)",
     transition: { duration: 0.9, ease: EASE, delay: index * CARD_STAGGER_S },
   }),
 };
@@ -220,10 +222,6 @@ function HomeTestimonialsContent({
     target: surfaceRef,
     offset: ["end end", "end start"],
   });
-  const curve = useTransform(scrollYProgress, (progress) => {
-    const amount = Math.min(1, Math.max(0, progress / 0.35));
-    return `min(${14 * amount}svh, ${16 * amount}vw)`;
-  });
 
   return (
     <section
@@ -232,11 +230,11 @@ function HomeTestimonialsContent({
       aria-labelledby="testimonials-heading"
       className="relative z-30 w-full"
     >
-      <motion.div
+      <div
         ref={surfaceRef}
-        style={{ ["--section-curve" as string]: curve }}
-        className="relative bg-white px-6 pb-[clamp(6.5rem,13svh,9.5rem)] pt-[clamp(2rem,4vw,3.5rem)] text-[#151716] [border-bottom-left-radius:50%_var(--section-curve)] [border-bottom-right-radius:50%_var(--section-curve)] md:px-12"
+        className="relative isolate px-6 pb-[clamp(6.5rem,13svh,9.5rem)] pt-[clamp(2rem,4vw,3.5rem)] text-[#151716] md:px-12"
       >
+        <ScrollCurveBackground progress={scrollYProgress} colorClass="bg-white" />
         <div className="mx-auto max-w-[1260px] pt-[clamp(1.5rem,3vw,2.5rem)]">
           {/* Centered header: concise headline, subtitle, and hover-separated colored client logos below */}
           <motion.div
@@ -283,7 +281,7 @@ function HomeTestimonialsContent({
                 viewport={{ once: true, margin: "-6%" }}
                 variants={FADE_UP}
                 custom={index}
-                className={`group flex flex-col [perspective:900px] will-change-[transform,opacity,filter] ${PHONE_ROW_ITEM}`}
+                className={`group flex flex-col [perspective:900px] will-change-[transform,opacity] ${PHONE_ROW_ITEM}`}
               >
                 {/* lifts on hover and tilts gently toward the mouse (the tilt eases with the lift) */}
                 <Link
@@ -394,7 +392,7 @@ function HomeTestimonialsContent({
                   custom={index}
                   // only the hover properties transition in CSS: a CSS transition on `transform`
                   // would lag behind the entrance animation that framer drives on it
-                  className={`flex flex-col justify-between rounded-2xl border border-black/[0.08] bg-white p-6 transition-[translate,border-color,box-shadow] ${PHONE_ROW_ITEM} duration-300 will-change-[transform,opacity,filter] hover:-translate-y-0.5 hover:border-black/20 hover:shadow-md sm:p-7`}
+                  className={`flex flex-col justify-between rounded-2xl border border-black/[0.08] bg-white p-6 transition-[translate,border-color,box-shadow] ${PHONE_ROW_ITEM} duration-300 will-change-[transform,opacity] hover:-translate-y-0.5 hover:border-black/20 hover:shadow-md sm:p-7`}
                 >
                   <blockquote className="text-[0.95rem] leading-relaxed text-[#151716]/85">
                     &ldquo;{item.quote}&rdquo;
@@ -441,7 +439,7 @@ function HomeTestimonialsContent({
             })}
           </div>
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }
