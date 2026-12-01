@@ -12,6 +12,7 @@ import { SERVICE_PILLARS, type ServicePillar } from "@/lib/servicePillars";
 import { withPillarContent } from "@/lib/siteContent";
 import { useHomeContent } from "@/lib/useSiteContent";
 import CardVideo from "./CardVideo";
+import { startAtFirstCard } from "./phoneRow";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -328,6 +329,7 @@ export default function HomeServicePillars() {
         {/* one row of open cards you swipe sideways, running to the screen's edges with the section's
             padding kept inside, snapping card by card; each card most of the screen wide, so the next one peeks in */}
         <motion.div
+          ref={startAtFirstCard}
           initial={reduced ? false : "hidden"}
           whileInView="shown"
           viewport={{ once: true, margin: "-8%" }}
