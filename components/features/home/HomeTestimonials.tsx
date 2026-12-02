@@ -11,6 +11,7 @@ import { useHomeContent } from "@/lib/useSiteContent";
 import type { Client, Testimonial } from "@/lib/dataLoader";
 import { normalizeImageUrl } from "@/lib/imageUtils";
 import { useClientsData } from "@/lib/useClientsData";
+import { isSectionVisible } from "@/lib/sectionVisibility";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
 import { PHONE_ROW, PHONE_ROW_ITEM, startAtFirstCard } from "./phoneRow";
 
@@ -455,7 +456,7 @@ export default function HomeTestimonials() {
 
   const clients = useMemo(() => clientsData?.clients ?? [], [clientsData]);
 
-  if (sectionsConfig["client-testimonials"] === false) return null;
+  if (!isSectionVisible(sectionsConfig, "client", "client-testimonials")) return null;
 
   const cmsTestimonials = (clientsData?.testimonials ?? []).filter(
     (item) => item.quote.trim() && item.author.trim(),

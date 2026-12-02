@@ -6,8 +6,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { navLinks } from '@/lib/constants';
 import { useSiteContent } from '@/lib/useSiteContent';
-import type { SectionConfig } from '@/lib/dataLoader';
-import { fetchCachedJson } from '@/lib/publicCache';
+import { isSectionVisible } from '@/lib/sectionVisibility';
+import { useSectionsConfig } from '@/lib/useSectionsConfig';
 
 interface MobileMenuProps {
   isOpen: boolean;
@@ -58,24 +58,9 @@ function indexOfCurrentPage(links: ReadonlyArray<{ href: string }>, pathname: st
  */
 export const MobileMenu = ({ isOpen, onClose }: MobileMenuProps) => {
   const pathname = usePathname();
-  const [enabledSections, setEnabledSections] = useState<string[] | null>(null);
+  // the pages switched off at /admin/settings drop out of the menu (the same rule as the desktop menu)
+  const sectionsConfig = useSectionsConfig();
   const [hovered, setHovered] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    fetchCachedJson<{ sections: SectionConfig[] }>('/api/admin/sections')
-      .then((data) => {
-        const enabled = data?.sections
-          ? data.sections.filter((s) => s.enabled).map((s) => s.id)
-          : [];
-
-        setEnabledSections(enabled);
-      })
-      .catch(() => {
-        setEnabledSections([]);
-      });
-  }, [isOpen]);
 
   // Escape closes, and the page behind does not scroll while the menu is up
   useEffect(() => {
@@ -89,10 +74,9 @@ export const MobileMenu = ({ isOpen, onClose }: MobileMenuProps) => {
 
   const visibleLinks = useMemo(() => {
     return navLinks.filter((link) => {
-      if (!enabledSections || !link.sectionId) return true;
-      return enabledSections.includes(link.sectionId);
+      return !link.sectionId || isSectionVisible(sectionsConfig, link.sectionId);
     });
-  }, [enabledSections]);
+  }, [sectionsConfig]);
 
   const currentIndex = useMemo(
     () => indexOfCurrentPage(visibleLinks, pathname),

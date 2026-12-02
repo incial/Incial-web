@@ -9,6 +9,7 @@ import ShaderHero from "@/components/ui/ShaderHero";
 import StretchHeading from "@/components/features/products/StretchHeading";
 import CaseStudyGallery from "@/components/features/case-studies/CaseStudyGallery";
 import type { CaseStudy } from "@/lib/dataLoader";
+import { isSectionVisible } from "@/lib/sectionVisibility";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
 import { menuShift } from "@/lib/menuShift";
 
@@ -21,7 +22,7 @@ export default function CaseStudiesClient({
 }: CaseStudiesClientProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const sectionsConfig = useSectionsConfig();
-  const isDisabled = sectionsConfig["casestudies"] === false;
+  const isDisabled = !isSectionVisible(sectionsConfig, "casestudies");
 
   if (isDisabled) {
     return (
@@ -75,13 +76,14 @@ export default function CaseStudiesClient({
         />
 
         {/* The projects: a pinned row that moves sideways as you scroll */}
-        {caseStudies.length === 0 ? (
-          <div id="case-studies-list" className="py-32 text-center text-sm italic text-black/50">
-            No case studies available.
-          </div>
-        ) : (
-          <CaseStudyGallery id="case-studies-list" studies={caseStudies} />
-        )}
+        {isSectionVisible(sectionsConfig, "casestudies-list") &&
+          (caseStudies.length === 0 ? (
+            <div id="case-studies-list" className="py-32 text-center text-sm italic text-black/50">
+              No case studies available.
+            </div>
+          ) : (
+            <CaseStudyGallery id="case-studies-list" studies={caseStudies} />
+          ))}
 
         {/* Footer */}
         <div className="mt-20 rounded-t-[2rem] bg-black pb-4 pt-8 text-white">

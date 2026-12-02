@@ -9,6 +9,7 @@ import { inspectLogo, type LogoInspection } from "@/lib/logoInspect";
 import { normalizeImageUrl } from "@/lib/imageUtils";
 import type { Client } from "@/lib/dataLoader";
 import { useClientsData } from "@/lib/useClientsData";
+import { isSectionVisible } from "@/lib/sectionVisibility";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
 
 const ROW_COUNT = 2;
@@ -183,7 +184,7 @@ export default function HomeClients() {
     [data],
   );
 
-  if (sectionsConfig["client-logos"] === false) return null;
+  if (!isSectionVisible(sectionsConfig, "client", "client-logos")) return null;
 
   const heading = (data?.headerText || "Some of Our Awesome Clients").replace(/:$/, "");
 

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Card, Chip, Label, Switch } from "@heroui/react";
 import { toast } from "sonner";
 import { apiGetSection, apiSaveSection } from "@/lib/adminApi";
 import type { SectionConfig, SectionsConfig } from "@/lib/dataLoader";
 import { LoadingState, PageHeader, SaveButton } from "@/components/admin/ui";
+import { withSectionChanges } from "@/lib/sectionVisibility";
 
 const GROUP_ORDER = ["Home page", "About page", "Blogs page", "Clients page", "Trust page", "Products page", "Case studies page", "Other pages"];
 
@@ -24,10 +25,15 @@ function groupOf(section: SectionConfig): string {
 export default function AdminSettingsPage() {
   const [data, setData] = useState<SectionsConfig | null>(null);
   const [saving, setSaving] = useState(false);
+  // the switches as they were saved when this page loaded, to tell which ones were changed here
+  const loaded = useRef<Record<string, boolean>>({});
 
   useEffect(() => {
     apiGetSection<SectionsConfig>("sections")
-      .then(setData)
+      .then((value) => {
+        loaded.current = Object.fromEntries(value.sections.map((section) => [section.id, section.enabled]));
+        setData(value);
+      })
       .catch(() => setData({ sections: [] }));
   }, []);
 
@@ -37,7 +43,16 @@ export default function AdminSettingsPage() {
     if (!data) return;
     setSaving(true);
     try {
-      await apiSaveSection("sections", data);
+      // only the switches changed on this page go on top of what is saved now, so a toggle flipped
+      // on another admin page since this one loaded is not undone
+      const changes = Object.fromEntries(
+        data.sections.filter((section) => loaded.current[section.id] !== section.enabled).map((section) => [section.id, section.enabled]),
+      );
+      const latest = await apiGetSection<SectionsConfig>("sections");
+      const next = { sections: withSectionChanges(latest.sections, changes) };
+      await apiSaveSection("sections", next);
+      loaded.current = Object.fromEntries(next.sections.map((section) => [section.id, section.enabled]));
+      setData(next);
       toast.success("Section settings saved.");
     } catch {
       toast.error("Failed to save settings.");
