@@ -8,6 +8,7 @@ import type { Stat, TrustData } from "@/lib/dataLoader";
 import { fetchCachedJson } from "@/lib/publicCache";
 import { StageToneProvider } from "@/lib/stageTone";
 import { useClientsData } from "@/lib/useClientsData";
+import { isSectionVisible } from "@/lib/sectionVisibility";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -264,7 +265,7 @@ export default function HomeGlobalPresence() {
 
   return (
     <HomeGlobalPresenceContent
-      hasTestimonialsAbove={sectionsConfig["client-testimonials"] !== false}
+      hasTestimonialsAbove={isSectionVisible(sectionsConfig, "client", "client-testimonials")}
       showTitle={sectionsConfig["trust-title"] !== false}
       showStats={sectionsConfig["trust-stats"] !== false}
     />

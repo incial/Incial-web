@@ -1,6 +1,7 @@
 "use client";
 
 import LiquidButton from "@/components/ui/LiquidButton";
+import { isSectionVisible } from "@/lib/sectionVisibility";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
 import LiquidSeamWave from "./LiquidSeamWave";
 
@@ -11,11 +12,11 @@ import LiquidSeamWave from "./LiquidSeamWave";
 export default function HomeServices() {
   const sectionsConfig = useSectionsConfig();
   const topColor =
-    sectionsConfig["trust"] !== false
+    isSectionVisible(sectionsConfig, "trust")
       ? "#000000"
-      : sectionsConfig["client-testimonials"] !== false
+      : isSectionVisible(sectionsConfig, "client", "client-testimonials")
         ? "#f6f8fb"
-        : sectionsConfig["client-logos"] !== false
+        : isSectionVisible(sectionsConfig, "client", "client-logos")
           ? "#ffffff"
           : "#000000";
 

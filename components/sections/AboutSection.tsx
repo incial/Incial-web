@@ -19,6 +19,7 @@ import ShaderHero from "@/components/ui/ShaderHero";
 import StretchHeading from "@/components/features/products/StretchHeading";
 import type { AboutData, TeamMember } from "@/lib/dataLoader";
 import { fetchCachedJson } from "@/lib/publicCache";
+import { isSectionVisible } from "@/lib/sectionVisibility";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
 import { Crosshair } from "@/components/ui/GridFrame";
 import { menuShift } from "@/lib/menuShift";
@@ -406,7 +407,13 @@ export default function AboutSection({
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
   const containerRef = useRef<HTMLDivElement>(null);
   const sectionsConfig = useSectionsConfig();
-  const isDisabled = sectionsConfig["about"] === false;
+  const isDisabled = !isSectionVisible(sectionsConfig, "about");
+  // the parts of the page switched on or off at /admin/about
+  const showStory = isSectionVisible(sectionsConfig, "about-story");
+  const showPurpose = isSectionVisible(sectionsConfig, "about-purpose");
+  const showTeam = isSectionVisible(sectionsConfig, "about-team");
+  const showAwards = isSectionVisible(sectionsConfig, "about-awards");
+  const showBrandImpact = isSectionVisible(sectionsConfig, "about-brand-impact");
 
   const markFailed = (url?: string) => {
     if (!url) return;
@@ -531,18 +538,22 @@ export default function AboutSection({
         </section>
 
         {/* ── Our Story & Our Purpose — two-column border split ───────────── */}
+        {(showStory || showPurpose) && (
         <section className="border-b border-black/15 bg-[#f7f9f8]">
           <div className="relative mx-auto grid max-w-[1431px] grid-cols-1 gap-0 px-5 py-16 sm:px-8 md:grid-cols-12 md:py-24 lg:px-12">
-            {/* vertical divider on md+ */}
-            <div
-              aria-hidden
-              className="absolute inset-y-0 left-1/2 hidden w-px bg-black/15 md:block"
-            />
+            {/* vertical divider on md+ (only between the two columns) */}
+            {showStory && showPurpose && (
+              <div
+                aria-hidden
+                className="absolute inset-y-0 left-1/2 hidden w-px bg-black/15 md:block"
+              />
+            )}
 
             {/* Story column */}
+            {showStory && (
             <Reveal
               delay={0}
-              className="flex flex-col justify-center md:col-span-6 md:pr-14"
+              className={`flex flex-col justify-center ${showPurpose ? "md:col-span-6 md:pr-14" : "md:col-span-12"}`}
             >
               <span className={`${PILL_BADGE} self-start`}>
                 {data?.storyTitle || DEFAULT_STORY_TITLE}
@@ -551,11 +562,17 @@ export default function AboutSection({
                 {data?.storyText || DEFAULT_STORY_TEXT}
               </p>
             </Reveal>
+            )}
 
             {/* Purpose column */}
+            {showPurpose && (
             <Reveal
               delay={0.1}
-              className="flex flex-col justify-center border-t border-black/15 pt-10 md:col-span-6 md:border-l md:border-t-0 md:pl-14 md:pt-0"
+              className={`flex flex-col justify-center ${
+                showStory
+                  ? "border-t border-black/15 pt-10 md:col-span-6 md:border-l md:border-t-0 md:pl-14 md:pt-0"
+                  : "md:col-span-12"
+              }`}
             >
               <span className={`${PILL_BADGE} self-start`}>
                 {data?.purposeTitle || DEFAULT_PURPOSE_TITLE}
@@ -564,11 +581,14 @@ export default function AboutSection({
                 {data?.purposeText || DEFAULT_PURPOSE_TEXT}
               </p>
             </Reveal>
+            )}
           </div>
         </section>
+        )}
 
         <main className="mx-auto max-w-[1431px] px-5 pb-24 pt-16 sm:px-8 md:pb-32 md:pt-24 lg:px-12">
           {/* ── Meet Our Team ──────────────────────────────────────────────── */}
+          {showTeam && (
           <section>
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div>
@@ -612,9 +632,10 @@ export default function AboutSection({
               </div>
             )}
           </section>
+          )}
 
           {/* ── Awards & Recognitions ──────────────────────────────────────── */}
-          {awards.length > 0 && (
+          {showAwards && awards.length > 0 && (
             <section className="mt-20 md:mt-28">
               <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
                 <div>
@@ -688,6 +709,7 @@ export default function AboutSection({
           )}
 
           {/* ── Our Brand & Our Impact — after the awards ─────────────────── */}
+          {showBrandImpact && (
           <section className="mt-20 md:mt-28">
             <BrandImpactGrid
               brandSrc={brandSrc}
@@ -699,6 +721,7 @@ export default function AboutSection({
               onImageError={markFailed}
             />
           </section>
+          )}
 
           {/* ── Closing Statement ──────────────────────────────────────────── */}
           <section className="relative mx-auto mt-24 max-w-4xl pb-4 text-center md:mt-36">

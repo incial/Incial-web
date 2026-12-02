@@ -5,6 +5,7 @@ import { motion, useMotionValue, useTransform, type MotionValue } from "framer-m
 import ClientMarquee from "@/components/features/home/ClientMarquee";
 import AccentHeading from "@/components/ui/AccentHeading";
 import { useClientsData } from "@/lib/useClientsData";
+import { isSectionVisible } from "@/lib/sectionVisibility";
 import { useSectionsConfig } from "@/lib/useSectionsConfig";
 import { useViewProgress } from "@/lib/useViewProgress";
 
@@ -48,13 +49,13 @@ export default function ClientSection({ exit }: { exit?: MotionValue<number> }) 
           />
         </motion.div>
 
-        {sectionsConfig["client-logos"] !== false && (
+        {isSectionVisible(sectionsConfig, "client", "client-logos") && (
           <div className="w-full">
             <ClientMarquee clients={data ? data.clients : null} depth={rise} />
           </div>
         )}
 
-        {sectionsConfig["client-testimonials"] !== false &&
+        {isSectionVisible(sectionsConfig, "client", "client-testimonials") &&
           (data?.testimonials.length ?? 0) > 0 && (
             <motion.div
               style={{ y: testimonialsY }}

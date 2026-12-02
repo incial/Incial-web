@@ -5,6 +5,7 @@ import { Label, Spinner, Switch } from "@heroui/react";
 import { apiGetSection, apiSaveSection } from "@/lib/adminApi";
 import type { SectionsConfig } from "@/lib/dataLoader";
 import { toast } from "sonner";
+import { withSectionEnabled } from "@/lib/sectionVisibility";
 
 interface SectionVisibilityToggleProps {
   sectionId: string;
@@ -28,13 +29,13 @@ export default function SectionVisibilityToggle({ sectionId, label = "Visible on
     if (!data) return;
     setSaving(true);
     try {
-      const exists = data.sections.some((section) => section.id === sectionId);
-      const sections = exists
-        ? data.sections.map((section) => (section.id === sectionId ? { ...section, enabled: next } : section))
-        : [...data.sections, { id: sectionId, label, enabled: next }];
+      // this switch changes only its own section, on top of the list as saved right now: the page holds
+      // several switches, and a copy loaded earlier would undo what the others changed since
+      const latest = await apiGetSection<SectionsConfig>("sections");
+      const sections = withSectionEnabled(latest.sections, sectionId, label, next);
 
       await apiSaveSection("sections", { sections });
-      setData({ ...data, sections });
+      setData({ sections });
       toast.success(next ? `${label}: shown.` : `${label}: hidden.`);
     } catch {
       toast.error("Failed to update visibility.");
